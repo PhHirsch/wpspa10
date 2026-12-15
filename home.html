@@ -72,8 +72,8 @@
 <body>
 <div class="wrap" id="app"></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
-<script src="game.js?v=15"></script>
-<script src="house.js?v=16"></script>
+<script src="game.js?v=16"></script>
+<script src="house.js?v=17"></script>
 <script>
 const $ = id => document.getElementById(id);
 const H = window.HOUSE;
@@ -84,7 +84,7 @@ const ICON = { tree:"🌳", pine:"🌲", apple:"🍎", flowers:"🌷", veg:"🥕
   chimney:"💨", solar:"☀️", dish:"📡", flag:"🚩", rooster:"🐓", turbine:"🌬️", lights:"✨", telescope:"🔭", heli:"🚁",
   picket:"🪵", hedge:"🌿", castle:"🏰", space:"🚀", door:"🚪" };
 const MON = ["","ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-let HMODE = "town", ZOOM = 100, VIEW = "build", TAB = 0, SPOT = "yard1", trying = null, busy = false, HOUSES = null;
+let HMODE = "town", ZOOM = 100, VIEW = "build", TAB = 0, SPOT = "yard1", RSPOT = "roofx", trying = null, busy = false, HOUSES = null;
 
 const st = () => { const s = E8.getSession(); return s && s.state; };
 const stars = () => (st() && st().starsTotal) || 0;
@@ -133,7 +133,8 @@ function build(msg, ok) {
       if (!H.yardOpen(SPOT, stage())) { html += `<p class="de">Consigue más estrellas para abrir más sitios en el jardín. – Sammle mehr Sterne für Gartenplätze.</p>`; return; }
     }
     const items = H.CATALOG.filter(i => i.slot === slot && E8.available(i) && (!i.months || E8.inSeason(i) || owns(i.id)));
-    const cur = slot === "yard" ? trying[SPOT] : trying[slot];
+    if (slot === "roofx" && H.SLOTS.indexOf("roofx2") >= 0) html += `<div class="spots">${["roofx", "roofx2"].map((k, i) => `<button data-rspot="${k}" class="${RSPOT === k ? "on" : ""}">Sitio ${i + 1}</button>`).join("")}</div>`;
+    const cur = slot === "yard" ? trying[SPOT] : slot === "roofx" ? trying[RSPOT] : trying[slot];
     html += `<div class="grid">${items.map(i => {
       const mine = owns(i.id), lr = mine ? "" : lockReason(i);
       const ic = (slot === "wcolor" || slot === "rcolor" || slot === "ground") ? `<div class="sw" style="background:${i.color}"></div>` : `<div class="ic">${slot === "door" ? `<span style="display:inline-block;width:22px;height:30px;border-radius:4px 4px 0 0;background:${i.color}"></span>` : (ICON[i.kind] || (i.id === "y-none" || i.id === "rx-none" || i.id === "f-none" ? "✖️" : "🏠"))}</div>`;
@@ -149,10 +150,10 @@ function build(msg, ok) {
   html += `<button class="btn" id="undo">Deshacer</button></div><div class="msg ${ok ? "ok" : ""}" id="msg">${msg || "Toca algo para probarlo. – Tippe auf ein Teil, um es anzuprobieren."}</div></div></div>`;
   $("view").innerHTML = html;
   document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { TAB = +b.dataset.t; build(); });
-  document.querySelectorAll(".spots button").forEach(b => b.onclick = () => { SPOT = b.dataset.spot; build(); });
+  document.querySelectorAll(".spots button").forEach(b => b.onclick = () => { if (b.dataset.rspot) RSPOT = b.dataset.rspot; else SPOT = b.dataset.spot; build(); });
   document.querySelectorAll(".it").forEach(c => c.onclick = () => {
     const it = H.item(c.dataset.id), slot = c.dataset.slot;
-    if (slot === "yard") { trying[SPOT] = it.id; } else trying[slot] = it.id;
+    if (slot === "yard") { trying[SPOT] = it.id; } else if (slot === "roofx") trying[RSPOT] = it.id; else trying[slot] = it.id;
     const lr = owns(it.id) ? "" : lockReason(it);
     build(lr ? lr + " – puedes probarlo, pero todavía no comprarlo. – Anprobieren geht, kaufen noch nicht." : "");
   });

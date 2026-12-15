@@ -883,6 +883,142 @@
 "lvl": 7
 },
 {
+"id": "gl-retro-carey",
+"slot": "glasses",
+"name": "Gafas retro de carey",
+"price": 220,
+"kind": "frame",
+"shape": "browline",
+"color": "carey",
+"metal": "#c9a24a"
+},
+{
+"id": "gl-retro-negro",
+"slot": "glasses",
+"name": "Gafas retro negras",
+"price": 180,
+"kind": "frame",
+"shape": "browline",
+"color": "#1d1d22",
+"metal": "#b8bcc4",
+"edge": "#000"
+},
+{
+"id": "gl-retro-rojo",
+"slot": "glasses",
+"name": "Gafas retro rojas",
+"price": 180,
+"kind": "frame",
+"shape": "browline",
+"color": "#a8142c",
+"metal": "#c9a24a",
+"edge": "#5a0010"
+},
+{
+"id": "gl-redondas-oro",
+"slot": "glasses",
+"name": "Gafas redondas doradas",
+"price": 150,
+"kind": "frame",
+"shape": "round",
+"thin": true,
+"metal": "#d4a93a"
+},
+{
+"id": "gl-redondas-carey",
+"slot": "glasses",
+"name": "Gafas redondas de carey",
+"price": 180,
+"kind": "frame",
+"shape": "round",
+"color": "carey"
+},
+{
+"id": "gl-pasta",
+"slot": "glasses",
+"name": "Gafas de pasta negras",
+"price": 120,
+"kind": "frame",
+"shape": "rect",
+"color": "#141416"
+},
+{
+"id": "gl-transp",
+"slot": "glasses",
+"name": "Gafas transparentes",
+"price": 140,
+"kind": "frame",
+"shape": "rect",
+"color": "rgba(220,235,255,.75)",
+"thick": 3
+},
+{
+"id": "gl-azul",
+"slot": "glasses",
+"name": "Gafas azules",
+"price": 130,
+"kind": "frame",
+"shape": "rect",
+"color": "#2a6ad8",
+"thick": 3
+},
+{
+"id": "gl-gato-negro",
+"slot": "glasses",
+"name": "Gafas ojo de gato negras",
+"price": 160,
+"kind": "frame",
+"shape": "cateye",
+"color": "#141416"
+},
+{
+"id": "gl-gato-rosa",
+"slot": "glasses",
+"name": "Gafas ojo de gato rosas",
+"price": 160,
+"kind": "frame",
+"shape": "cateye",
+"color": "#ff5fa8"
+},
+{
+"id": "gl-aviador",
+"slot": "glasses",
+"name": "Gafas de aviador",
+"price": 200,
+"kind": "frame",
+"shape": "aviator",
+"metal": "#d4a93a"
+},
+{
+"id": "gl-aviador-sol",
+"slot": "glasses",
+"name": "Gafas de sol de aviador 😎",
+"price": 250,
+"kind": "frame",
+"shape": "aviator",
+"metal": "#d4a93a",
+"tint": "rgba(40,70,40,.8)"
+},
+{
+"id": "gl-hex",
+"slot": "glasses",
+"name": "Gafas hexagonales",
+"price": 170,
+"kind": "frame",
+"shape": "hex",
+"metal": "#b8bcc4"
+},
+{
+"id": "gl-deporte",
+"slot": "glasses",
+"name": "Gafas de sol deportivas 🌈",
+"price": 280,
+"kind": "frame",
+"shape": "sport",
+"color": "#1d1d22",
+"tint": "mirror"
+},
+{
 "id": "gl-3d",
 "slot": "glasses",
 "name": "Gafas 3D",
@@ -1160,5 +1296,62 @@
 "price": 80,
 "kind": "bufanda",
 "adv": 20
+},
+{
+"id": "top-club-fck",
+"slot": "top",
+"name": "Camiseta 1. FC Kaiserslautern ⚽",
+"price": 200,
+"kind": "club",
+"color": "#c8102e",
+"trim": "#fff",
+"numc": "#fff",
+"shoulder": "#fff"
+},
+{
+"id": "top-club-ger",
+"slot": "top",
+"name": "Camiseta de Alemania ⚽",
+"price": 200,
+"kind": "club",
+"color": "#f4f4f2",
+"pat": "band",
+"band": [
+"#1d1d1d",
+"#dd0000",
+"#ffce00"
+],
+"trim": "#1d1d1d",
+"numc": "#1d1d1d",
+"stars": 4,
+"starc": "#d4a93a"
+},
+{
+"id": "top-club-esp",
+"slot": "top",
+"name": "Camiseta de España (selección) ⚽",
+"price": 200,
+"kind": "club",
+"color": "#c60b1e",
+"trim": "#f1bf00",
+"collar": "#1f2a5a",
+"numc": "#f1bf00",
+"shoulder": "#f1bf00",
+"stars": 1,
+"starc": "#f1bf00"
+},
+{
+"id": "top-club-scp",
+"slot": "top",
+"name": "Camiseta SC Paderborn 07 ⚽",
+"price": 200,
+"kind": "club",
+"color": "#0057a8",
+"pat": "pin",
+"c2": "#14161c",
+"trim": "#14161c",
+"collar": "#fff",
+"numc": "#fff",
+"shoulder": "#14161c"
 }
 ]

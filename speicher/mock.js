@@ -2,7 +2,8 @@ const fs=require('fs'),http=require('http'),vm=require('vm');
 class Range{constructor(sh,r,c,nr,nc){Object.assign(this,{sh,r,c,nr:nr||1,nc:nc||1})}
  setValue(v){this.sh.set(this.r,this.c,v);return this}
  setValues(vs){vs.forEach((row,i)=>row.forEach((v,j)=>this.sh.set(this.r+i,this.c+j,v)));return this}
- setNumberFormat(){return this} setFontWeight(){return this} getValue(){const r=this.sh.d[this.r-1];return r?(r[this.c-1]??''):''}}
+ setNumberFormat(){return this} setFontWeight(){return this} getValue(){const r=this.sh.d[this.r-1];return r?(r[this.c-1]??''):''}
+ getValues(){const o=[];for(let i=0;i<this.nr;i++){const r=this.sh.d[this.r-1+i]||[];o.push(Array.from({length:this.nc},(_,j)=>r[this.c-1+j]??''))}return o}}
 class Sheet{constructor(n){this.name=n;this.d=[]}
  set(r,c,v){while(this.d.length<r)this.d.push([]);const row=this.d[r-1];while(row.length<c)row.push("");row[c-1]=v}
  getLastRow(){return this.d.length} appendRow(a){this.d.push(a.slice())}

@@ -196,6 +196,42 @@
   function glassesSVG(it, id) {
     const k = it.kind;
     if (k === "fiesta") return `<path d="M-27 -14 L-1 -14 L-3 2 Q-14 8 -25 2 Z" fill="rgba(255,79,139,.25)" stroke="#ff4f8b" stroke-width="3" stroke-linejoin="round"/><path d="M27 -14 L1 -14 L3 2 Q14 8 25 2 Z" fill="rgba(58,176,255,.25)" stroke="#3ab0ff" stroke-width="3" stroke-linejoin="round"/><path d="M-1 -9 L1 -9 M-27 -12 L-35 -10 M27 -12 L35 -10" stroke="#ffd23a" stroke-width="2.5"/><g><circle cx="-30" cy="-20" r="2" fill="#ffd23a"/><circle cx="30" cy="-22" r="2" fill="#3fd27a"/><path d="M-22 -22 l2 -4 M24 -24 l-3 -3" stroke="#a05cf0" stroke-width="2" stroke-linecap="round"/></g>`;
+    if (k === "frame") {
+      /* Brillen-Baukasten: linkes Glas zeichnen, rechtes gespiegelt. it.shape, it.color (Fassung, "carey" = Schildpatt), it.metal, it.tint */
+      const sh = it.shape, met = it.metal || "#c9a24a";
+      let defs = "", fc = it.color || "#1d1d22";
+      if (fc === "carey") {
+        defs += `<pattern id="${id}cy" width="9" height="7" patternUnits="userSpaceOnUse"><rect width="9" height="7" fill="#4a2410"/><ellipse cx="2" cy="2" rx="2.6" ry="1.6" fill="#9a5a1c"/><ellipse cx="6.5" cy="5" rx="2" ry="1.3" fill="#c07a2a" opacity=".8"/><circle cx="7" cy="1.4" r="1" fill="#2a1206"/></pattern>`;
+        fc = `url(#${id}cy)`;
+      }
+      const tint = it.tint || "rgba(255,255,255,.14)";
+      let lensFill = tint;
+      if (it.tint === "mirror") { defs += `<linearGradient id="${id}mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".5" stop-color="#7ad0ff"/><stop offset="1" stop-color="#b6ff7a"/></linearGradient>`; lensFill = `url(#${id}mr)`; }
+      let L = "", mid = `<path d="M-3 -8 Q0 -10.5 3 -8" stroke="${it.thinBridge ? met : fc}" stroke-width="2" fill="none"/>`;
+      const shine = (x, y) => `<path d="M${x} ${y} l4 -2" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>`;
+      if (sh === "browline") {
+        L = `<path d="M-25 -10 L-3 -10 Q-3 3 -14 3 Q-26 3 -25 -10 Z" fill="${lensFill}"/><path d="M-25 -9 Q-26 3 -14 3 Q-3 3 -3 -9" stroke="${met}" stroke-width="1.3" fill="none"/>` +
+          `<path d="M-28 -16.5 Q-15 -16.5 -3 -14 L-3 -8 Q-14 -10.5 -25 -6 Q-28 -10 -28 -16.5 Z" fill="${fc}" stroke="${it.edge || "#2a1408"}" stroke-width=".6"/><path d="M-25.5 -12.6 l2 -1.1 l2 1.1 l-2 1.1 Z" fill="${met}"/>` + shine(-20, -3);
+        mid = `<path d="M-3 -9 Q0 -11 3 -9" stroke="${met}" stroke-width="1.6" fill="none"/><path d="M-3 -12.5 L3 -12.5" stroke="${met}" stroke-width="1.2"/>`;
+      } else if (sh === "cateye") {
+        L = `<path d="M-28 -16 Q-16 -12 -3 -11 Q-2 2 -13 3 Q-24 3 -25 -6 Q-26 -11 -28 -16 Z" fill="${lensFill}" stroke="${fc}" stroke-width="2.8" stroke-linejoin="round"/>` + shine(-19, -3);
+      } else if (sh === "aviator") {
+        L = `<path d="M-25 -12 Q-14 -14.5 -3 -11 Q-2 -2 -8 3 Q-14 7 -20 3 Q-26 -2 -25 -12 Z" fill="${lensFill}" stroke="${met}" stroke-width="1.4" stroke-linejoin="round"/>` + shine(-19, -2);
+        mid = `<path d="M-3 -12 Q0 -13 3 -12 M-2.5 -8 Q0 -10 2.5 -8" stroke="${met}" stroke-width="1.3" fill="none"/>`;
+      } else if (sh === "round") {
+        L = `<circle cx="-13" cy="-5" r="10.5" fill="${lensFill}" stroke="${it.thin ? met : fc}" stroke-width="${it.thin ? 1.4 : 2.8}"/>` + shine(-19, -2);
+        if (it.thin) mid = `<path d="M-3 -8 Q0 -11 3 -8" stroke="${met}" stroke-width="1.4" fill="none"/>`;
+      } else if (sh === "rect") {
+        L = `<rect x="-26" y="-13.5" width="23" height="15.5" rx="2.5" fill="${lensFill}" stroke="${fc}" stroke-width="${it.thick || 3.4}"/>` + shine(-21, -2);
+      } else if (sh === "hex") {
+        L = `<polygon points="-2.5,-5 -7.8,-14.2 -18.2,-14.2 -23.5,-5 -18.2,4.2 -7.8,4.2" fill="${lensFill}" stroke="${met}" stroke-width="1.5" stroke-linejoin="round"/>` + shine(-18, -2);
+        mid = `<path d="M-2.5 -6 L2.5 -6" stroke="${met}" stroke-width="1.4"/>`;
+      } else if (sh === "sport") {
+        return `<defs>${defs}</defs><path d="M-31 -14 Q0 -18 31 -14 L29 -1 Q17 6 4 0 Q0 -3 -4 0 Q-17 6 -29 -1 Z" fill="${lensFill}" stroke="${fc}" stroke-width="2"/><path d="M-31 -12 L-34 -9 M31 -12 L34 -9" stroke="${fc}" stroke-width="2.4"/><path d="M-24 -10 l10 -2 M8 -11 l6 -1" stroke="#fff" stroke-width="1.6" opacity=".6" stroke-linecap="round"/>`;
+      }
+      const temple = `<path d="M${sh === "cateye" ? -27 : -25} -9 L-34 -9" stroke="${sh === "aviator" || sh === "hex" || it.thin ? met : fc}" stroke-width="2.2"/>`;
+      return (defs ? `<defs>${defs}</defs>` : "") + L + temple + `<g transform="scale(-1 1)">${L}${temple}</g>` + mid;
+    }
     if (k === "round") return `<circle cx="-13" cy="-5" r="10" fill="rgba(255,255,255,.12)" stroke="#2b2b2b" stroke-width="2"/><circle cx="13" cy="-5" r="10" fill="rgba(255,255,255,.12)" stroke="#2b2b2b" stroke-width="2"/><path d="M-3 -6 Q0 -9 3 -6 M-23 -6 L-34 -8 M23 -6 L34 -8" stroke="#2b2b2b" stroke-width="2" fill="none"/>`;
     if (k === "square") return `<rect x="-24" y="-13" width="20" height="15" rx="3" fill="rgba(255,255,255,.12)" stroke="#1f2c4a" stroke-width="2.4"/><rect x="4" y="-13" width="20" height="15" rx="3" fill="rgba(255,255,255,.12)" stroke="#1f2c4a" stroke-width="2.4"/><path d="M-4 -8 L4 -8 M-24 -9 L-34 -9 M24 -9 L34 -9" stroke="#1f2c4a" stroke-width="2.4"/>`;
     if (k === "sun") return `<path d="M-25 -12 L-2 -12 Q-1 3 -14 4 Q-26 3 -25 -12 Z" fill="#14141a"/><path d="M25 -12 L2 -12 Q1 3 14 4 Q26 3 25 -12 Z" fill="#14141a"/><path d="M-2 -10 L2 -10 M-25 -11 L-34 -9 M25 -11 L34 -9" stroke="#14141a" stroke-width="2.2"/><path d="M-21 -8 L-15 -8 M7 -8 L13 -8" stroke="#fff" stroke-width="1.6" opacity=".45" stroke-linecap="round"/>`;
@@ -256,6 +292,21 @@
       case "judogi": s += `<path d="${sh}" fill="#fbfbf8"/><path d="M76 154 L100 186 L124 154" stroke="#d8d8d0" stroke-width="5" fill="none"/><path d="M80 154 L100 182" stroke="#e8e8e0" stroke-width="8"/><rect x="30" y="186" width="140" height="7" fill="#1d1d22"/><path d="M96 193 L90 200 M104 193 L110 200" stroke="#1d1d22" stroke-width="5"/>`; break;
       case "delantal": s += `<path d="${sh}" ${F}/><path d="M78 156 L122 156 L132 200 L68 200 Z" fill="#fbfbf8" stroke="#d8d8d0"/><path d="M78 156 Q72 150 76 146 M122 156 Q128 150 124 146" stroke="#d8d8d0" stroke-width="2" fill="none"/><rect x="90" y="176" width="20" height="12" rx="2" fill="none" stroke="#ff8a2a" stroke-width="2"/><text x="100" y="172" font-size="9" text-anchor="middle">🍳</text>`; break;
       case "uvas": s += `<path d="${sh}" ${F}/><path d="M76 154 Q100 170 124 154" stroke="#e8e0c8" stroke-width="6" fill="none"/><g fill="#9b4fc4">${[[60,176],[70,170],[80,176],[68,182],[78,186],[88,182],[112,182],[122,186],[132,182],[120,176],[130,170],[140,176]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.6"/>`).join("")}</g><path d="M70 166 l4 -6 M130 166 l-4 -6" stroke="#2a7a2a" stroke-width="2"/><circle cx="100" cy="184" r="9" fill="#fff8e0" stroke="#c9a24a" stroke-width="2"/><path d="M100 184 L100 177 M100 184 L105 184" stroke="#333" stroke-width="1.6"/><path d="M22 196 L178 196" stroke="#e8e0c8" stroke-width="4" stroke-dasharray="6 5"/>`; break;
+      case "club": {
+        const c2 = it.c2 || "#fff", tr = it.trim || "#fff", nc = it.numc || "#fff", cl = `${id}cl`;
+        let pat = "";
+        if (it.pat === "halves") pat = `<rect x="100" y="140" width="90" height="60" fill="${c2}"/>`;
+        if (it.pat === "pin") pat = [40, 56, 72, 88, 104, 120, 136, 152].map(x => `<rect x="${x}" y="140" width="3" height="60" fill="${c2}" opacity=".85"/>`).join("");
+        if (it.pat === "band") pat = (it.band || [c2]).map((c, i) => `<rect x="0" y="${170 + i * 4}" width="200" height="4" fill="${c}"/>`).join("");
+        if (it.pat === "side") pat = `<path d="M22 200 C26 180 40 168 56 162 L62 168 C48 174 36 186 32 200 Z" fill="${c2}"/><path d="M178 200 C174 180 160 168 144 162 L138 168 C152 174 164 186 168 200 Z" fill="${c2}"/><path d="M32 200 C36 186 48 174 62 168 L66 172 C54 178 44 188 40 200 Z M168 200 C164 186 152 174 138 168 L134 172 C146 178 156 188 160 200 Z" fill="${it.c3 || tr}"/>`;
+        const num = it.num === undefined || it.num === null || it.num === "" ? 10 : it.num;
+        s += `<clipPath id="${cl}"><path d="${sh}"/></clipPath><path d="${sh}" ${F}/><g clip-path="url(#${cl})">${pat}<path d="M18 200 L18 140 L60 140 Q30 170 26 200 Z M182 200 L182 140 L140 140 Q170 170 174 200 Z" fill="#000" opacity=".08"/></g>` +
+          (it.shoulder ? `<path d="M34 176 C46 166 62 160 78 156 M166 176 C154 166 138 160 122 156" stroke="${it.shoulder}" stroke-width="3" fill="none" stroke-linecap="round"/>` : "") +
+          `<path d="M80 154 L100 172 L120 154" stroke="${tr}" stroke-width="5" fill="none" stroke-linejoin="round"/>` +
+          (it.stars ? Array.from({ length: it.stars }, (_, i) => `<polygon points="${starPts(134 + (i - (it.stars - 1) / 2) * 8.5, 172, 3.8)}" fill="${it.starc || "#f2c230"}" stroke="${dk(it.starc || "#f2c230", .35)}" stroke-width=".4"/>`).join("") : "") +
+          (it.collar ? `<path d="M85 157 L100 170 L115 157" stroke="${it.collar}" stroke-width="2" fill="none"/>` : "") +
+          `<text x="144" y="${it.stars ? 197 : 195}" font-family="Arial Black,Arial" font-weight="900" font-size="${it.stars ? 15 : String(num).length > 1 ? 16 : 18}" fill="${nc}" stroke="${it.nums || "none"}" stroke-width="${it.nums ? 1.2 : 0}" paint-order="stroke" text-anchor="middle">${num}</text>`;
+        break; }
       case "espana": s += `<path d="${sh}" ${F}/><path d="M78 154 L100 174 L122 154" stroke="#f1bf00" stroke-width="5" fill="none"/><path d="M24 186 C40 176 60 170 70 168 M176 186 C160 176 140 170 130 168" stroke="#f1bf00" stroke-width="4" fill="none"/><text x="100" y="194" font-family="Arial Black,Arial" font-weight="900" font-size="14" fill="#f1bf00" text-anchor="middle" letter-spacing="1">ESPAÑA</text>`; break;
       case "poncho": s += `<path d="${sh}" fill="#5a4a3a"/><path d="M10 200 L66 150 Q100 170 134 150 L190 200 Z" fill="${top}"/><path d="M26 186 L174 186" stroke="#f1bf00" stroke-width="5"/><path d="M38 176 L162 176" stroke="#2ab0a0" stroke-width="4"/><path d="M48 167 L152 167" stroke="#e63946" stroke-width="3"/><path d="M20 194 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6 l6 -6 l6 6" stroke="#fff" stroke-width="2" fill="none"/><path d="M84 158 Q100 168 116 158" stroke="${topd}" stroke-width="3" fill="none"/>`; break;
       case "moda": s += `<path d="${sh}" ${F}/><path d="M76 154 Q100 170 124 154 L120 162 Q100 176 80 162 Z" fill="#1d1d22"/><path d="M100 168 L100 200" stroke="#cfcfd4" stroke-width="2.4"/><path d="M28 186 L40 166 M34 190 L46 168 M172 186 L160 166 M166 190 L154 168" stroke="#1d1d22" stroke-width="3"/><rect x="62" y="180" width="18" height="3" rx="1.5" fill="#1d1d22"/><rect x="120" y="180" width="18" height="3" rx="1.5" fill="#1d1d22"/><path d="M18 200 L182 200 L181 194 L19 194 Z" fill="#1d1d22"/>`; break;
@@ -313,6 +364,7 @@
   function clean(eq) {
     const e = Object.assign({}, DEFAULT);
     if (eq) for (const k of SLOTS) if (eq[k] && byId[eq[k]] && byId[eq[k]].slot === k) e[k] = eq[k];
+    if (eq && eq.num !== undefined && eq.num !== null && eq.num !== "" && +eq.num >= 0 && +eq.num <= 99) e.num = Math.floor(+eq.num);
     return e;
   }
   function avatarSVG(eq) {
@@ -336,7 +388,7 @@
     const H = s => `<g transform="translate(100 96) scale(1.15)">${s}</g>`;
     let s = `<defs>${defs}</defs>` + background(it("bg"), id) + auraSVG(it("aura"), id);
     s += H(glowBack + hair.back);
-    s += topSVG(it("top"), id, sk) + chestJewel(it("jewellery"));
+    s += topSVG(Object.assign({}, it("top"), { num: e.num }), id, sk) + chestJewel(it("jewellery"));
     s += H(face(sk, it("eyes"), e.lashes === "lash-on", browC, id) + facePaint(it("face"), sk) + jewellery(it("jewellery")) + glowFront + hair.front + hairExtras(hcIt, style) + glassesSVG(it("glasses"), id) + hatSVG(it("hat"), id));
     s += extraSVG(it("extra"));
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto">${s}</svg>`;

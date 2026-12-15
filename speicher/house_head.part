@@ -9,7 +9,7 @@
   const HTABS = [["Edificio", ["wall", "wcolor", "window", "door"]], ["Tejado", ["roof", "rcolor", "roofx"]], ["Jardín", ["yard", "fence"]], ["Suelo", ["ground"]]];
   const HSLOTNAME = { ground: "Suelo", wall: "Paredes", wcolor: "Color de las paredes", roof: "Tejado", rcolor: "Color del tejado", window: "Ventanas", door: "Puerta", roofx: "En el tejado", fence: "Valla", yard: "Jardín" };
   const byId = {}; HCAT.forEach(i => byId[i.id] = i);
-  const fam = s => s.indexOf("yard") === 0 ? "yard" : s;
+  const fam = s => s.indexOf("yard") === 0 ? "yard" : s.indexOf("roofx") === 0 ? "roofx" : s;
 
   function hclean(h) {
     const r = Object.assign({}, HDEFAULT);
@@ -382,7 +382,7 @@
     if (pl.parts) {
       const m = pl.parts[0];
       s += building(m, h);
-      s += roofExtra(it("roofx").kind, roof(m, h, { info: true }));
+      { const RI = roof(m, h, { info: true }); s += roofExtra(it("roofx").kind, RI); if (it("roofx2") && it("roofx2").kind && h.roofx2 !== h.roofx) s += roofExtra(it("roofx2").kind, RI); }
       if (pl.parts[1]) { const w = Object.assign({}, pl.parts[1]); s += building(w, h); }
       if (pl.porch) { const x = doorX - 1.1, y = m.y + m.dy; s += blk(x, y, 0, 2.2, 1.2, .15, "#d6d2c8") + blk(x + .05, y + 1.0, .15, .14, .14, 2.3, "#f4f4f2") + blk(x + 2.0, y + 1.0, .15, .14, .14, 2.3, "#f4f4f2") + blk(x - .1, y, 2.45, 2.4, 1.3, .18, sh(it("rcolor").color, 1)); }
       if (pl.tower) s += tower(pl.tower[0], pl.tower[1], pl.tower[2], pl.tower[3], h);
