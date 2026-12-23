@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Spanisch WP 10</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f6;color:#1c2333;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45}
+  main{max-width:1240px;margin:0 auto;padding:16px}
+  .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px} .top h1{margin:0;font-size:28px} .sp{flex:1}
+  .adm{background:#1c2333;color:#fff;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.08em}
+  .mut{color:#667089} .small{font-size:13px}
+  button,.b{font:inherit;font-weight:700;border:1.5px solid #c3cadb;background:#fff;color:#1c2333;border-radius:10px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-block} button:hover,.b:hover{border-color:#1c2333} button.p{background:#2456c8;border-color:#2456c8;color:#fff} button.d{color:#b3261e;border-color:#e2b4b0} button:disabled{opacity:.5}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px} .tabs button.on{background:#1c2333;color:#fff;border-color:#1c2333}
+  .courses a{font-size:13px;color:#2456c8;margin-right:10px;text-decoration:none} .courses b{font-size:13px;margin-right:10px}
+  .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px} .card{background:#fff;border:1px solid #d8deea;border-radius:14px;padding:14px 16px;margin-bottom:14px} .k .card{margin:0}
+  .k .t{font-size:12px;font-weight:700;color:#667089} .k .v{font-size:26px;font-weight:800}
+  .g{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:14px;align-items:start} h2{font-size:19px;margin:0 0 6px}
+  .scroll{overflow-x:auto} table{border-collapse:collapse;width:100%} th{font-size:12px;color:#667089;text-align:left;font-weight:700;padding:6px 8px;border-bottom:1px solid #d8deea;white-space:nowrap} td{padding:8px;border-bottom:1px solid #edf0f6;vertical-align:top} tr.go{cursor:pointer} tr.go:hover td{background:#f5f8ff} tr.lo td{background:#fff5e8}
+  .num{font-variant-numeric:tabular-nums} .c{display:inline-block;border-radius:7px;padding:2px 8px;font-size:12.5px;font-weight:700;margin:1px 4px 1px 0} .c.bad{background:#fde3e1;color:#96201a} .c.warn{background:#fff0cf;color:#7a4b00} .c.ok{background:#dcf5e3;color:#17653a} .c.gray{background:#e8ebf2;color:#4f586e}
+  .bl{margin:9px 0} .bl .r{display:flex;justify-content:space-between;gap:8px} .bar{height:9px;background:#e6eaf2;border-radius:6px;overflow:hidden} .bar i{display:block;height:100%;background:#e07a1f} .w{display:inline-block;background:#edf0f6;border-radius:8px;padding:3px 9px;margin:3px 4px 3px 0;font-size:14px}
+  .days{display:flex;gap:10px;align-items:flex-end;height:130px} .days div{flex:1;text-align:center;font-size:13px} .days i{display:block;background:#2456c8;border-radius:5px 5px 0 0;min-height:2px}
+  .hint{background:#fff8ec;border-color:#f0d9ae} ul{margin:6px 0;padding-left:20px} .av{width:46px;border-radius:50%;overflow:hidden;display:inline-block;vertical-align:middle}
+  input{font:inherit;font-size:18px;padding:9px 12px;border:1.5px solid #c3cadb;border-radius:10px;width:130px}
+  .msg{color:#96201a;font-weight:700;min-height:22px;margin-top:8px}
+  @media(max-width:900px){.g{grid-template-columns:1fr}}
+  @media print{body{background:#fff}.np{display:none!important}.card{break-inside:avoid;border-color:#bbb}main{padding:0}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="game.js?v=17"></script>
+<script src="skills.js?v=1"></script>
+<script>
+const COURSE = "Spanisch WP 10", HERE = "wpspa10", ACCENTS = [["english8", "Englisch 8"], ["english9", "Englisch 9"], ["english10", "Englisch 10"], ["efspa0", "Spanisch EF"], ["wpspa10", "Spanisch WP 10"]];
+const $ = id => document.getElementById(id), esc = s => String(s === undefined || s === null ? "" : s).replace(/[<>&"']/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]);
+const DAY = 864e5, pct = x => x === null || isNaN(x) ? "–" : Math.round(x * 100) + " %", day = t => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const dur = s => s >= 3600 ? Math.floor(s / 3600) + ":" + String(Math.round(s % 3600 / 60)).padStart(2, "0") + " Std." : Math.round(s / 60) + " Min.";
+const ago = t => { if (!t) return "nie"; const n = Math.round((new Date(day(Date.now())) - new Date(day(t))) / DAY); return n <= 0 ? "heute" : n === 1 ? "gestern" : "vor " + n + " Tagen"; };
+const base = g => String(g).replace(/-(hard|dificil)$/, "");
+const gname = g => { const b = base(g), h = b === g ? "" : " 🔥"; return (GAMES[b] ? GAMES[b][1] : ({ daily: "Tages-Boss", review: "Fehler-Monster", reto: "Wochenaufgaben" })[b] || (/^adv-/.test(b) ? "Advent, Tür " + b.slice(4) : /^copy-/.test(b) ? "Verdecken und schreiben, Unit " + b.slice(6) : /^tele-/.test(b) ? "Serie, Folge " + b.slice(5) : b)) + h; };
+const quote = r => { const t = r[7], m = r[3], h = r[8]; return !t || t > 300 ? ([0.4, 0.6, 0.8, 0.95][r[4]] || .4) : Math.max(0, 1 - (m + h / 2) / t); };
+const school = t => { const d = new Date(t), w = d.getDay(), h = d.getHours(); return w >= 1 && w <= 5 && h >= 7 && h < 15; };
+const monday = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.getTime(); })();
+let D = null, P = [], TAB = "u", WHO = null, MSG = "";
+
+function crunch() {
+  P = D.players.map(p => {
+    const R = D.res.filter(r => r[1] === p.nr).sort((a, b) => a[0] - b[0]), play = R.filter(r => r[2] !== "reto"), sm = {};
+    D.stat.filter(r => r[1] === p.nr).forEach(r => { sm[r[2] + "|" + r[3]] = r; });
+    const ST = Object.values(sm), by = {}; play.forEach(r => (by[base(r[2])] = by[base(r[2])] || []).push(quote(r)));
+    const acc = {}; Object.keys(by).forEach(g => acc[g] = Math.max(...by[g].slice(-3)));
+    const days = [...new Set(R.map(r => day(r[0])))].sort(), open = ST.filter(r => !r[4]);
+    let run = 0, best = 0, prev = null; days.forEach(k => { const t = new Date(k + "T12:00").getTime(); run = prev && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
+    const streak = prev && Math.round((new Date(day(Date.now()) + "T12:00") - prev) / DAY) <= 1 ? run : 0;
+    const sec = f => R.filter(f).reduce((a, r) => a + Math.min(r[6], 2700), 0) + open.filter(f).reduce((a, r) => a + r[10], 0);
+    const sum = i => ST.reduce((a, r) => a + r[i], 0), last = Math.max(p.login, R.length ? R[R.length - 1][0] : 0, ...ST.map(r => r[0]), 0);
+    const o = Object.assign({}, p, { R: R, play: play, ST: ST, by: by, days: days, streak: streak, best: best, last: last, sec: sec(() => true), wk: sec(r => r[0] >= monday), lw: sec(r => r[0] >= monday - 7 * DAY && r[0] < monday), activeWk: last >= monday, q: play.length ? play.reduce((a, r) => a + quote(r), 0) / play.length : null, n: sum(5), f: sum(6), v: sum(7), fw: sum(8), h: sum(9), card: SKILL.calc(acc), open: open.filter(r => !R.some(x => x[2] === r[2] && x[0] > r[0])), won: R.reduce((a, r) => a + r[5], 0) });
+    o.hints = hints(o); return o;
+  }).sort((a, b) => a.nr - b.nr);
+}
+/* Daten eines Themas aus der Statistik */
+function sk(p, k) { const r = p.ST.filter(x => { const s = SKILL.of(x[2]); return s && s.k === k; }), S = i => r.reduce((a, x) => a + x[i], 0); return { n: S(5), f: S(6), v: S(7), fw: S(8), h: S(9), s: S(10) }; }
+function hints(p) {
+  const o = [], add = (c, s, l) => o.push({ c: c, s: s, l: l });
+  if (!p.last) { add("gray", "noch nie angemeldet", "Hat sich noch nie angemeldet."); return o; }
+  const d = Math.floor((Date.now() - p.last) / DAY); if (d >= 7) add("bad", d + " Tage inaktiv", `Seit ${d} Tagen nicht mehr aktiv.`);
+  p.card.list.forEach(x => {
+    const t = sk(p, x.k);
+    if (x.acc !== null && x.acc < .7) add("warn", x.de + " fällt schwer", `${x.de}: Trefferquote nur ${pct(x.acc)} – das Thema fällt schwer.`);
+    if (t.fw >= 4 && t.fw / t.v >= .35) add("warn", "rät oft bei " + x.de, `Sehr schnelle falsche Antworten bei ${x.de} (${t.fw} von ${t.v}) – möglicherweise wird geraten.`);
+    if (t.n >= 8 && t.h / t.n > .4) add("warn", "viel Hilfe bei " + x.de, `Hilfe bei ${x.de}: ${t.h}× bei ${t.n} Aufgaben.`);
+  });
+  const ab = p.open.filter(r => Date.now() - r[0] > 2 * DAY); if (ab.length >= 2) add("warn", ab.length + " Spiele abgebrochen", `${ab.length} angefangene Spiele nicht beendet: ${ab.slice(0, 4).map(r => gname(r[2])).join(", ")}.`);
+  Object.keys(p.by).forEach(g => { const a = p.by[g]; if (g !== "daily" && g !== "review" && a.length >= 2 && a[a.length - 1] - a[0] >= .2) add("ok", "Comeback: " + gname(g), `Positiv: „${gname(g)}“ von ${pct(a[0])} auf ${pct(a[a.length - 1])} gestiegen.`); });
+  if (p.streak >= 5) add("ok", p.streak + " Tage in Folge", `Positiv: spielt seit ${p.streak} Tagen in Folge.`);
+  return o;
+}
+const chips = p => p.hints.slice(0, 3).map(h => `<span class="c ${h.c}">${esc(h.s)}</span>`).join("") + (p.hints.length > 3 ? `<span class="small mut">+${p.hints.length - 3}</span>` : "");
+const kpi = (t, v, s) => `<div class="card"><div class="t">${t}</div><div class="v num">${v}</div><div class="small mut">${s || ""}</div></div>`;
+const count = L => { const m = {}; L.forEach(x => m[x] = (m[x] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+
+function vMain() {
+  const A = P.filter(p => p.last), rank = p => p.hints.some(h => h.c === "bad") ? 0 : p.hints.some(h => h.c === "warn") ? 1 : p.last ? 2 : 3;
+  const n = P.reduce((a, p) => a + p.n, 0), f = P.reduce((a, p) => a + p.f, 0), R = P.flatMap(p => p.play), avg = k => A.length ? A.reduce((a, p) => a + p[k], 0) / A.length : 0;
+  const weak = SKILLS.map(s => { const x = P.map(p => p.card.list.find(y => y.k === s.k)).filter(y => y.acc !== null); return { de: s.de, n: x.length, e: x.length ? 1 - x.reduce((a, y) => a + y.acc, 0) / x.length : null }; }).filter(x => x.e !== null).sort((a, b) => b.e - a.e);
+  const words = count(P.flatMap(p => p.review)).slice(0, 14), sent = count(P.flatMap(p => [...new Set(p.ST.flatMap(r => { try { return JSON.parse(r[11]); } catch (e) { return []; } }))])).filter(x => x[1] > 1).slice(0, 8);
+  return `<div class="k">${kpi("Diese Woche aktiv", A.filter(p => p.activeWk).length + " von " + P.length, P.filter(p => p.last && Date.now() - p.last > 7 * DAY).length + " länger als 7 Tage weg")}${kpi("Ø Spielzeit diese Woche", dur(avg("wk")), "Woche davor: " + dur(avg("lw")))}${kpi("Trefferquote", pct(R.length ? R.reduce((a, r) => a + quote(r), 0) / R.length : null), "alle Spiele")}${kpi("Richtig beim 1. Versuch", n ? pct(f / n) : "–", n ? n + " Aufgaben" : "wird ab jetzt gezählt")}${kpi("Kursziel", P.reduce((a, p) => a + p.won, 0).toLocaleString("de-DE"), "verdiente Münzen")}</div>
+  <div class="g"><div class="card"><h2>SuS</h2><div class="small mut">Mit Hinweis zuerst. Tippe auf eine Zeile für das Profil.</div><div class="scroll"><table><tr><th>Player</th><th>Zuletzt aktiv</th><th>Serie</th><th>Runden</th><th>Treffer</th><th>Karte</th><th>Hinweise</th></tr>${P.slice().sort((a, b) => rank(a) - rank(b) || a.nr - b.nr).map(p => `<tr class="go" data-nr="${p.nr}"><td><b>#${p.nr}</b></td><td style="white-space:nowrap">${ago(p.last)}</td><td class="num">${p.streak || "–"}</td><td class="num">${p.play.length}</td><td class="num">${pct(p.q)}</td><td class="num">${p.card.all === null ? "–" : p.card.all}</td><td>${chips(p)}</td></tr>`).join("")}</table></div></div>
+  <div><div class="card"><h2>Schwächste Themen</h2><div class="small mut">Durchschnittlicher Fehleranteil im Kurs</div>${weak.map(x => `<div class="bl"><div class="r"><span>${esc(x.de)} <span class="small mut">(${x.n} SuS)</span></span><b class="num">${pct(x.e)}</b></div><div class="bar"><i style="width:${Math.min(100, x.e * 200)}%"></i></div></div>`).join("") || "<p>Noch keine Daten.</p>"}</div>
+  <div class="card"><h2>Häufigste Fehler-Wörter</h2><div class="small mut">So viele SuS haben das Wort gerade in der Fehler-Kiste</div>${words.map(w => `<span class="w">${esc(w[0])} · ${w[1]}</span>`).join("") || "<p>Alle Kisten sind leer.</p>"}</div>
+  <div class="card"><h2>Häufig falsch in Missionen</h2>${sent.length ? `<ul>${sent.map(x => `<li>${esc(x[0])} <span class="mut">(${x[1]} SuS)</span></li>`).join("")}</ul>` : `<p class="small mut">Wird ab jetzt gesammelt und erscheint, sobald mindestens zwei SuS dieselbe Aufgabe falsch hatten.</p>`}</div></div></div>`;
+}
+function vProfile(p) {
+  const wd = [1, 2, 3, 4, 5, 6, 0].map(d => p.play.filter(r => new Date(r[0]).getDay() === d).reduce((a, r) => a + Math.min(r[6], 2700), 0)), mx = Math.max(...wd, 1), sch = p.play.filter(r => school(r[0])).length;
+  const wrong = [...new Set(p.ST.flatMap(r => { try { return JSON.parse(r[11]); } catch (e) { return []; } }))].slice(-15);
+  const games = Object.keys(p.by).filter(g => g !== "review" && !/^adv-/.test(g)), stars = g => Math.max(...p.play.filter(r => base(r[2]) === g).map(r => r[4]));
+  return `<div class="top"><button class="np" id="back">← Übersicht</button><span class="av">${E8.avatarSVG(p.eq)}</span><h1>Player #${p.nr}</h1><span class="mut">${COURSE} · zuletzt aktiv ${ago(p.last)}</span><span class="sp"></span><button class="np d" data-reset="${p.nr}">PIN zurücksetzen</button><button class="np p" onclick="print()">Lernbericht drucken</button></div><div class="msg np">${MSG}</div>
+  <div class="k">${kpi("Gespielte Zeit", dur(p.sec), p.play.length + " Runden")}${kpi("Aktive Tage", p.days.length, `Serie ${p.streak} · längste ${p.best}`)}${kpi("Trefferquote", pct(p.q), "alle Spiele")}${kpi("Richtig beim 1. Versuch", p.n ? pct(p.f / p.n) : "–", p.n ? p.n + " Aufgaben" : "wird ab jetzt gezählt")}${kpi("Hilfen genutzt", p.h, p.n ? "Ø " + (p.h / p.n).toFixed(1).replace(".", ",") + " pro Aufgabe" : "")}${kpi("Kursziel", p.won, "Münzen beigetragen")}</div>
+  <div class="g"><div class="card"><h2>Themen <span class="mut small">Karte gesamt: ${p.card.all === null ? "–" : p.card.all}</span></h2><div class="scroll"><table><tr><th>Thema</th><th>Karte</th><th>Treffer</th><th>Spiele</th><th>1. Versuch</th><th>Hilfen</th><th>Ø Zeit/Aufgabe</th></tr>${p.card.list.map(x => { const t = sk(p, x.k); return x.v === null ? `<tr><td class="mut">${esc(x.de)}</td><td colspan="6" class="mut">noch nicht gespielt</td></tr>` : `<tr class="${x.acc < .7 ? "lo" : ""}"><td><b>${esc(x.de)}</b></td><td class="num">${x.v}</td><td class="num">${pct(x.acc)}</td><td class="num">${x.played}${x.k === "VOC" ? "" : " von " + Math.max(x.of, x.played)}</td><td class="num">${t.n ? pct(t.f / t.n) : "–"}</td><td class="num">${t.n ? t.h : "–"}</td><td class="num">${t.n ? Math.round(t.s / t.n) + " Sek." : "–"}</td></tr>`; }).join("")}</table></div></div>
+  <div class="card hint"><h2>Auffälligkeiten</h2>${p.hints.length ? `<ul>${p.hints.map(h => `<li>${esc(h.l)}</li>`).join("")}</ul>` : "<p>Nichts Auffälliges.</p>"}<div class="small mut">Automatisch berechnet – ein Anhaltspunkt, kein Urteil.</div></div></div>
+  <div class="g"><div class="card"><h2>Missionen und Spiele</h2><div class="scroll"><table><tr><th>Spiel</th><th>Sterne</th><th>Runden</th><th>Erste → letzte Runde</th></tr>${games.map(g => `<tr><td>${esc(gname(g))}</td><td>${"⭐".repeat(stars(g)) || "–"}</td><td class="num">${p.by[g].length}</td><td class="num">${pct(p.by[g][0])}${p.by[g].length > 1 ? " → " + pct(p.by[g][p.by[g].length - 1]) : ""}</td></tr>`).join("")}${p.open.map(r => `<tr><td>${esc(gname(r[2]))}</td><td colspan="3" class="mut">angefangen ${ago(r[0])}, ${r[5]} ${r[5] === 1 ? "Aufgabe" : "Aufgaben"}, nicht beendet</td></tr>`).join("")}</table></div></div>
+  <div><div class="card"><h2>Wann wird gespielt?</h2><div class="days">${wd.map((s, i) => `<div title="${dur(s)}"><i style="height:${Math.round(s / mx * 100)}px"></i>${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][i]}</div>`).join("")}</div><p>${p.play.length ? `<b>${pct(sch / p.play.length)}</b> in der Schulzeit (Mo–Fr, 7–15 Uhr), <b>${pct(1 - sch / p.play.length)}</b> außerhalb` : "Noch keine Runden."}</p></div>
+  <div class="card"><h2>Fehler-Kiste (${p.review.length})</h2>${p.review.slice(-30).map(w => `<span class="w">${esc(w)}</span>`).join("") || "leer"}</div>
+  ${wrong.length ? `<div class="card"><h2>Falsch in Missionen</h2><ul>${wrong.map(w => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}</div></div>`;
+}
+function vCity() {
+  const c = D.city, L = c.list.filter(x => x.t), PH = { "": "geschlossen", vorschlag: "Vorschläge sammeln", abstimmung: "Abstimmung läuft", fertig: "beendet" }, okn = L.filter(x => x.s === "ok").length;
+  return `<div class="card"><h2>Stadtname</h2><p>Aktueller Name: <b>${esc(c.name || "noch keiner")}</b> · Namenswahl: <b>${PH[c.phase]}</b></p>
+  ${c.phase === "vorschlag" ? `<p>Alle SuS können in der Stadt einen Namen vorschlagen. Gib unten frei, worüber abgestimmt wird.</p><button class="p" data-ph="abstimmung" ${okn < 2 ? "disabled" : ""}>Abstimmung starten (${okn} freigegeben)</button> <button data-ph="">Abbrechen</button>${okn < 2 ? `<div class="small mut">Dafür brauchst du mindestens 2 freigegebene Namen.</div>` : ""}` : c.phase === "abstimmung" ? `<p>Die SuS stimmen gerade ab. Mit „Gewinner“ beendest du die Wahl, und der Name steht sofort über der Stadt.</p><button data-ph="vorschlag">Zurück zu den Vorschlägen</button> <button data-ph="">Abbrechen</button>` : `<p>Starte die Namenswahl: Die SuS schlagen Namen vor, du gibst sie frei, dann stimmt der Kurs ab.</p><button class="p" data-ph="vorschlag" data-fresh="1">Neue Namenswahl starten</button>${c.name ? ` <button class="d" data-ph="" data-clear="1">Namen entfernen</button>` : ""}`}
+  <div class="msg">${MSG}</div>${L.length && c.phase ? `<table><tr><th>Vorschlag</th><th>von</th><th>Freigabe</th><th>Stimmen</th><th></th></tr>${L.sort((a, b) => b.n - a.n).map(x => `<tr><td><b>${esc(x.t)}</b></td><td>#${esc(x.nr)}</td><td>${x.s === "ok" ? `<span class="c ok">freigegeben</span>` : x.s === "nein" ? `<span class="c bad">abgelehnt</span>` : `<span class="c gray">offen</span>`}</td><td class="num">${x.n}</td><td>${c.phase === "vorschlag" ? `<button data-row="${x.i}" data-ok="1">Freigeben</button> <button class="d" data-row="${x.i}">Ablehnen</button>` : c.phase === "abstimmung" && x.s === "ok" ? `<button data-win="${esc(x.t)}">Gewinner</button>` : ""}</td></tr>`).join("")}</table>` : c.phase === "vorschlag" ? "<p class='mut'>Noch keine Vorschläge.</p>" : ""}</div>`;
+}
+function vLogin() {
+  return `<div class="card"><h2>Zugänge</h2><p class="mut">Die Start-PIN siehst du nur, solange noch keine eigene PIN gewählt wurde. Eigene PINs werden hier nie angezeigt.</p><div class="msg">${MSG}</div><div class="scroll"><table><tr><th>Player</th><th>Letzter Login</th><th>PIN</th><th></th></tr>${P.map(p => `<tr><td><b>#${p.nr}</b></td><td>${ago(p.login)}</td><td>${p.own ? "eigene PIN gewählt" : `Start-PIN <b class="num">${esc(p.pin)}</b>`}</td><td><button class="d" data-reset="${p.nr}">PIN zurücksetzen</button></td></tr>`).join("")}</table></div></div>`;
+}
+function draw() {
+  if (WHO) { const p = P.find(x => x.nr === WHO); $("app").innerHTML = vProfile(p); $("back").onclick = () => { WHO = null; MSG = ""; draw(); }; }
+  else $("app").innerHTML = `<div class="top"><span class="adm">ADMIN</span><h1>${COURSE}</h1><span class="mut">${D.city.name ? esc(D.city.name) + " · " : ""}${P.length} Logins</span><span class="sp"></span><button id="re">↻ Neu laden</button><a class="b" href="./">Zur Spieleseite</a></div>
+    <div class="courses" style="margin-bottom:10px">${ACCENTS.map(c => c[0] === HERE ? `<b>${c[1]}</b>` : `<a href="../${c[0]}/lehrer.html">${c[1]}</a>`).join("")}</div>
+    <div class="tabs">${[["u", "Übersicht"], ["c", "Stadtname"], ["z", "Zugänge"]].map(t => `<button data-t="${t[0]}" class="${TAB === t[0] ? "on" : ""}">${t[1]}</button>`).join("")}</div>${TAB === "u" ? vMain() : TAB === "c" ? vCity() : vLogin()}<p class="small mut">Namen stehen nicht im System, nur die Nummern.</p>`;
+  if ($("re")) $("re").onclick = load;
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { TAB = b.dataset.t; MSG = ""; draw(); });
+  document.querySelectorAll("tr.go").forEach(b => b.onclick = () => { WHO = b.dataset.nr; MSG = ""; draw(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => { const nr = b.dataset.reset;
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Wirklich? Nochmal tippen"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "PIN zurücksetzen"; }, 4000); return; }
+    b.disabled = true; const r = await E8.call("resetpin", { who: nr }); MSG = r.ok ? `Neue Start-PIN für #${nr}: ${r.pin}` : E8.errText(r.error); if (r.ok) { const p = P.find(x => x.nr === nr); p.own = false; p.pin = r.pin; } draw(); });
+  const set = async x => { const r = await E8.call("cityset", x); if (r.ok) { D = r; crunch(); MSG = ""; } else MSG = E8.errText(r.error); draw(); };
+  document.querySelectorAll("[data-ph]").forEach(b => b.onclick = () => { document.querySelectorAll("button").forEach(x => x.disabled = true); set({ phase: b.dataset.ph, fresh: !!b.dataset.fresh, clear: !!b.dataset.clear }); });
+  document.querySelectorAll("[data-row]").forEach(b => b.onclick = () => { b.disabled = true; set({ row: b.dataset.row, ok: !!b.dataset.ok }); });
+  document.querySelectorAll("[data-win]").forEach(b => b.onclick = () => { b.disabled = true; set({ phase: "fertig", name: b.dataset.win }); });
+}
+function loginForm(m) {
+  $("app").innerHTML = `<div class="card" style="max-width:420px;margin:60px auto;text-align:center"><span class="adm">ADMIN</span><h1>${COURSE}</h1><p>Nur für die Lehrkraft (Nr. 30).</p><p><input id="nr" inputmode="numeric" maxlength="4" placeholder="Nummer" value="30"> <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN"></p><button class="p" id="go">Anmelden</button><div class="msg">${m || ""}</div><a href="./">Zur Spieleseite</a></div>`;
+  const go = async () => { $("go").disabled = true; const r = await E8.login($("nr").value, $("pin").value); if (!r.ok) return loginForm(E8.errText(r.error)); load(); };
+  $("go").onclick = go; $("pin").addEventListener("keydown", e => { if (e.key === "Enter") go(); }); $("pin").focus();
+}
+async function load() {
+  $("app").innerHTML = `<div class="card" style="max-width:420px;margin:60px auto;text-align:center">Daten werden geladen …</div>`;
+  const r = await E8.call("teacher");
+  if (!r.ok) return loginForm(r.error === "bad" ? "Die neue Code.gs ist für diesen Kurs noch nicht bereitgestellt." : r.error === "teacher" ? "Diese Nummer hat keinen Zugang." : E8.errText(r.error));
+  D = r; crunch(); draw();
+}
+E8.getSession() ? load() : loginForm();
+</script>
+</body>
+</html>

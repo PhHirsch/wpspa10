@@ -35,7 +35,7 @@
     flushing = true;
     for (const it of mine) {
       const r = await api("result", Object.assign({ nr: s.nr, pin: s.pin }, it.data));
-      if (!r.ok && r.error === "network") break;
+      if (!r.ok && (r.error === "network" || r.error === "server")) { setTimeout(flushQueue, 15000 + Math.random() * 30000); break; }
       qSet(qGet().filter(x => x.id !== it.id));
       if (r.ok && r.state) { const t = getSession(); if (t) { t.state = r.state; setSession(t); } }
     }
@@ -49,8 +49,23 @@
       return await r.json();
     } catch (e) { return { ok: false, error: "network" }; }
   }
+  /* Angefangene Runden für die Lehrkraft-Statistik: auf dem Gerät merken, beim nächsten Login mitschicken */
+  const OKEY = SKEY + "-open";
+  function openGet() { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } }
+  function openSet(o) { try { localStorage.setItem(OKEY, JSON.stringify(o)); } catch (e) {} }
+  function trackOpen(game, rec) {
+    const s = getSession(); if (!s) return;
+    const o = openGet(), k = s.nr + "|" + game;
+    if (rec) o[k] = Object.assign({ g: game, t: Date.now(), sent: (o[k] && o[k].id === rec.id && o[k].sent) || 0 }, rec); else delete o[k];
+    Object.keys(o).forEach(x => { if (Date.now() - o[x].t > 21 * 864e5) delete o[x]; });
+    openSet(o);
+  }
+  function openFor(nr) { const o = openGet(); return Object.keys(o).filter(k => k.indexOf(nr + "|") === 0 && o[k].n > o[k].sent).slice(0, 5).map(k => o[k]); }
+  function openSent(list) { const o = openGet(); list.forEach(x => { const y = Object.keys(o).find(k => o[k].id === x.id && o[k].g === x.g); if (y) o[y].sent = x.n; }); openSet(o); }
   async function login(nr, pin) {
-    const r = await api("login", { nr: String(nr).trim(), pin: String(pin).trim() });
+    const op = openFor(String(nr).trim());
+    const r = await api("login", { nr: String(nr).trim(), pin: String(pin).trim(), stats: op });
+    if (r.ok) openSent(op);
     if (r.ok) { setSession({ nr: String(nr).trim(), pin: String(pin).trim(), state: r.state }); flushQueue(); }
     return r;
   }
@@ -64,7 +79,9 @@
   async function call(action, extra) {
     const s = getSession();
     if (!s) return { ok: false, error: "nologin" };
-    const r = await api(action, Object.assign({ nr: s.nr, pin: s.pin }, extra || {}));
+    const op = action === "login" ? openFor(s.nr) : [];
+    const r = await api(action, Object.assign({ nr: s.nr, pin: s.pin }, op.length ? { stats: op } : {}, extra || {}));
+    if (r.ok && op.length) openSent(op);
     if (r.ok && r.state) { s.state = r.state; setSession(s); }
     if (r.ok && action !== "result") flushQueue();
     if (r.error === "login" || r.error === "locked") logout();
@@ -72,6 +89,7 @@
   }
   function errText(e) {
     return ({
+      teacher: "Solo para el profesor. – Nur für die Lehrkraft.", city: "Ahora no se puede votar. – Die Namenswahl ist gerade geschlossen.", cityname: "2–20 letras, sin símbolos raros. – 2 bis 20 Zeichen, nur Buchstaben und Zahlen.",
       offline: "El login todavía no está listo. – Login ist noch nicht eingerichtet.",
       network: "No hay conexión. Inténtalo otra vez. – Keine Verbindung, versuch es nochmal.",
       login: "Número o PIN incorrecto. – Nummer oder PIN falsch.",
@@ -148,7 +166,7 @@
     const prevStreakToday = se && se.state ? !!se.state.streakToday : true;
     const prevCoins = se && se.state ? se.state.coins : 0;
     const show = r => {
-      if (r.queued) { box.innerHTML = "📡 Ahora no hay internet. Tu resultado está guardado en este aparato y se envía automáticamente la próxima vez que estés en línea y con sesión iniciada.<div style='font-size:14px;opacity:.75'>Kein Internet: Dein Ergebnis ist gespeichert und wird später automatisch gesendet.</div>"; return; }
+      if (r.queued) { box.innerHTML = "📡 Tu resultado está guardado en este aparato. Se envía automáticamente en un momento (o cuando inicies sesión otra vez). ¡Tus monedas están seguras!<div style='font-size:14px;opacity:.75'>Dein Ergebnis ist auf diesem Gerät gespeichert und wird gleich (oder beim nächsten Login) automatisch nachgeschickt. Deine Münzen gehen nicht verloren.</div>"; return; }
       let t = `<div style="font-size:30px;font-weight:900">+<span class="e8earn">0</span> 🪙</div>`;
       t += `<div>${"⭐".repeat(r.stars)}${"☆".repeat(3 - r.stars)} · Ahora tienes <b>${r.state.coins} 🪙</b>.</div>`;
       if (!r.first && !r.improved && !r.daily) t += `<div style="font-size:14px;opacity:.75">Ya lo jugaste: menos monedas. ¡Más estrellas = más monedas! – Wiederholung: weniger Münzen, mehr Sterne bringen mehr.</div>`;
@@ -168,10 +186,11 @@
     if (!se) { box.innerHTML = "🪙 Inicia sesión en la página principal para ganar monedas. <div style='font-size:14px;opacity:.75'>Melde dich auf der Startseite an, um Münzen zu sammeln.</div>"; return; }
     if (S.reportedResult) { show(S.reportedResult); return; }
     box.textContent = "Guardando tus monedas … 🪙";
-    const data = { game: game, mistakes: S.mistakes, secs: S.end && S.start ? Math.round((S.end - S.start) / 1000) : 0, total: S.total || 0, wrong: S.wrongWords || [], fixed: S.fixedWords || [] };
+    const data = { game: game, mistakes: S.mistakes, secs: S.end && S.start ? Math.round((S.end - S.start) / 1000) : 0, total: S.total || 0, wrong: S.wrongWords || [], fixed: S.fixedWords || [], hints: S.h || 0 };
+    if (S.st && S.st.n) data.stat = { id: S.start, n: S.st.n, f: S.st.f, v: S.st.v, fw: S.st.fw, h: S.h || 0, s: Math.round((S.act || 0) / 1000), w: S.st.w };
     call("result", data).then(r => {
       if (r.ok) { S.reportedResult = r; save(); show(r); }
-      else if (r.error === "network") { const q = qGet(); q.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2), nr: se.nr, data: data }); qSet(q); S.reportedResult = { queued: true }; save(); show(S.reportedResult); }
+      else if (r.error === "network" || r.error === "server") { const q = qGet(); q.push({ id: Date.now() + "-" + Math.random().toString(36).slice(2), nr: se.nr, data: data }); qSet(q); S.reportedResult = { queued: true }; save(); show(S.reportedResult); setTimeout(flushQueue, 8000 + Math.random() * 20000); }
       else box.innerHTML = "⚠️ " + errText(r.error) + " <button onclick='location.reload()' style='font-size:16px'>Otra vez</button>";
     });
   }

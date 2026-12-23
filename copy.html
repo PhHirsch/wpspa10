@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Mira, tapa y escribe · Los Juegos del Ciervo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{--bg:radial-gradient(ellipse at 50% 0%,#154a4a 0%,#071a1c 70%);--panel:#0f2c2e;--txt:#f6f0ff;--muted:#a5cfcf;--line:#265457;--btn:#153c3f;--accent:#ffc83d;--accentTxt:#2a1c00;--accent2:#ffe08a;--bubble:#174246;--input:#0a2022;--ok:#7be59a;--bad:#ff8a8a}
+  .note{position:relative;height:120px;background:repeating-linear-gradient(#fffdf4 0 22px,#b9d6ee 22px 24px);overflow:hidden;color:#24334a;font-weight:800;font-size:17px;line-height:24px;padding:0 16px 0 54px} .note::before{content:"";position:absolute;left:40px;top:0;bottom:0;border-left:2px solid #e28a8a} .note span{display:inline-block;margin-right:16px;white-space:nowrap}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="game.js?v=17"></script>
+<script src="vocab-u1.js?v=1"></script>
+<script src="vocab-u2.js?v=1"></script>
+<script src="vocab-u3.js?v=1"></script>
+<script src="vocab-u9.js?v=1"></script>
+<script src="juego.js?v=10"></script>
+<script>
+/* Ansehen – verdecken – schreiben: 10 Wörter einer Unit, zuerst die aus der Fehler-Kiste. ?u=u2 */
+const U = (new URLSearchParams(location.search).get("u") || "").replace(/[^a-z0-9]/g, ""), V = (window.VOCAB || {})[U] || Object.values(window.VOCAB || {})[0];
+const UK = Object.keys(VOCAB).find(k => VOCAB[k] === V), KEY = "wpspa10-copy-" + UK, ses = E8.getSession(), NR = ses ? ses.nr : null, SKEY = KEY + "-sel" + (NR ? "@" + NR : "");
+const POOL = V.sections.flatMap(s => s.words).filter((w, i, a) => w[0].length <= 26 && !/[…=]|\.\.\./.test(w[0]) && a.findIndex(x => x[0] === w[0]) === i);
+const get = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch (e) { return null; } };
+const old = (NR && get(localStorage, KEY + "@" + NR)) || get(sessionStorage, KEY); let sel = get(localStorage, SKEY);
+if (!old || old.done || !sel || sel.length !== 10) {
+  if (old) try { sessionStorage.removeItem(KEY); if (NR) localStorage.removeItem(KEY + "@" + NR); } catch (e) {}
+  const mix = a => a.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), rv = (ses && ses.state && ses.state.review) || [];
+  const box = mix(POOL.filter(w => rv.indexOf(w[0]) >= 0)).slice(0, 6); sel = box.concat(mix(POOL.filter(w => box.indexOf(w) < 0))).slice(0, 10);
+  try { localStorage.setItem(SKEY, JSON.stringify(sel)); } catch (e) {}
+}
+const esc = s => String(s).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]), T = sel.map(w => ({ t: "copy", w: w[0], de: esc(w[1]) })), half = Math.ceil(T.length / 2);
+JUEGO.start({ id: "copy-" + UK, key: KEY, icon: "🙈", title: "Mira, tapa y escribe", topic: "Vocabulario \u00b7 " + V.unit, time: "ca. 5 minutos", noHard: true,
+  intro: `<div class="rule"><b>1.</b> 👀 Mira la palabra. <b>2.</b> 🙈 Tápala. <b>3.</b> ✍️ Escríbela de memoria.<div class="de">Ansehen, verdecken, aus dem Kopf schreiben: So merkst du dir die Schreibung am besten. Wörter aus deiner Fehler-Kiste kommen zuerst.</div></div>`,
+  stages: [{ title: "1–" + half, tasks: T.slice(0, half) }, { title: (half + 1) + "–" + T.length, tasks: T.slice(half) }],
+  scene: S => `<div class="note">${T.map((t, i) => { const id = i < half ? "0-" + i : "1-" + (i - half), dn = S.done || S.stage > (i < half ? 0 : 1) || (S.stage === (i < half ? 0 : 1) && S.phase === "play" && S.queue.indexOf(id) < 0); return dn ? `<span>✔ ${esc(t.w)}</span>` : ""; }).join("")}</div>`,
+  outro: `<div style="font-size:56px">✍️🎉</div><h1>¡Diez palabras escritas!</h1><p>La próxima vez hay otras palabras. <span class="de">– Beim nächsten Mal kommen andere Wörter.</span></p>`,
+  onAgain: () => location.reload() });
+</script>
+</body>
+</html>

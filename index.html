@@ -219,9 +219,10 @@
 <div class="ov" id="pinov" style="z-index:40"><div class="sheet pinbox" id="pinbox"></div></div>
 <div class="tour" id="tour"><div class="hole" id="hole"></div><div class="tip" id="tip"></div></div>
 
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 <script src="bosses.js?v=10"></script>
 <script src="monster.js?v=1"></script>
+<script src="skills.js?v=1"></script>
 <script src="cromos.js?v=2"></script>
 <script src="covers.js?v=20"></script>
 <script src="vocab-u1.js?v=1"></script>
@@ -237,6 +238,7 @@ window.VOCAB = window.VOCAB || {}; window.COVERS = window.COVERS || {};
 /* Spiele mit from:"JJJJ-MM-TT" erscheinen erst ab diesem Tag (lokal testen: ?hoy=2027-01-11) */
 const HOY = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("hoy")) || new Date().toLocaleDateString("sv-SE", {timeZone:"Europe/Berlin"});
 const GRAMMAR = [
+  {id:"erratas-u3", unit:"u3", icon:"👺", file:"erratas.html", topic:"Encontrar errores · repaso", name:"El Duende de las Erratas", info:"Un duende ha cambiado palabras en el periódico del insti. ¡Encuentra todos los errores antes de imprimir!", accent:"#ffc83d", color:"linear-gradient(135deg,#2a1c4a,#a07a2a)", isNew:true},
   {id:"gerundio", unit:"u1", file:"en-directo.html", icon:"🎬", topic:"estar + gerundio", name:"¡En directo! La casa del finde", info:"Eres comentarista de un reality en directo: ¿qué están haciendo Lili, Pau, Nora e Ismael ahora mismo?", color:"linear-gradient(135deg,#5a1a6a,#c83a8a)"},
   {id:"gustar", unit:"u1", file:"fiesta-pandilla.html", icon:"🎉", topic:"me, te, le, nos, os, les + gustar", name:"La fiesta de la pandilla", info:"Organiza la fiesta de fin de vacaciones: ¿qué les gusta a todos?", color:"linear-gradient(135deg,#0e6a8a,#2ab0c8)"},
   {id:"reflexivos", unit:"u2", file:"dia-repite.html", icon:"⏰", topic:"verbos reflexivos · antes de / después de · cuando", name:"El día que se repite", info:"¡Nora está atrapada en un lunes eterno! Cuenta su rutina perfecta y rompe el hechizo.", color:"linear-gradient(135deg,#2a3a8a,#6a5ad0)"},
@@ -271,6 +273,7 @@ if (Object.values(VOCAB).some(u => u.sections && u.sections.length)) {
     if (BU) BOSSCARDS.push({id:"jefe-"+key, href:"jefe-final.html?u="+key.slice(1), topic:"Jefe final · "+title, name:BU[1], info:`¡El jefe final de ${key==="u9" ? "la cocina" : "la " + title.split(" · ")[0]}! 3 fases, cada vez más difícil – todo lo de la unidad. Ideal antes del examen. – Endgegner: ideal vor der Klassenarbeit.`, art:`<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="bg${key}" cx=".5" cy="1.1" r=".9"><stop offset="0" stop-color="#ff5a2a"/><stop offset="1" stop-color="#1a0404"/></radialGradient></defs><rect width="220" height="140" rx="10" fill="url(#bg${key})"/><text x="110" y="98" font-size="74" text-anchor="middle">${BU[0]}</text><rect x="40" y="14" width="140" height="10" rx="5" fill="#0008" stroke="#ff5a2a"/><rect x="42" y="16" width="96" height="6" rx="3" fill="#ff3a2a"/><text x="110" y="128" font-family="Arial Black,Impact" font-size="13" fill="#ffd23a" text-anchor="middle">JEFE FINAL</text></svg>`, accent:"#ff3a2a", color:"linear-gradient(135deg,#3a0a0a,#ff3a2a)", shelf:key+"-g", isNew:true, boss:true}); gr.forEach(g => ALL.push({id:g.id, href:g.file, topic:g.topic, name:g.name, info:g.info, art:COVER(g), accent:ACC(g), color:g.color, shelf:key+"-g", isNew:g.isNew})); }
   if (u && u.sections.length) {
     SHELVES.push({key:key+"-v", title:title, sub:"Jefes de vocabulario"});
+    ALL.push({id:"copy-"+key, href:"copy.html?u="+key, topic:"Escribir bien", name:"Mira, tapa y escribe", info:"Mira la palabra, tápala y escríbela de memoria. Diez palabras, cinco minutos. – Ansehen, verdecken, schreiben.", art:`<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="140" fill="#1d6a6a"/><g transform="rotate(-6 110 70)"><rect x="50" y="26" width="120" height="92" rx="6" fill="#fffdf4"/><path d="M50 52h120M50 72h120M50 92h120" stroke="#b9d6ee" stroke-width="2"/><path d="M68 26v92" stroke="#e28a8a" stroke-width="2"/></g><text x="112" y="92" font-size="62" text-anchor="middle">🙈</text></svg>`, accent:"#2fb0a8", color:"linear-gradient(135deg,#0f3a3a,#2fb0a8)", shelf:key+"-v", isNew:true});
     u.sections.forEach(s => { const c = BOSSCOL[s.boss]||["#333333","#555555"]; ALL.push({id:s.id, href:"boss.html?id="+s.id, topic:"Jefe de vocabulario · "+s.part, name:s.title, info:`¡Lucha contra ${s.bossName}! ${s.words.length} palabras · Vocabulario ${s.pages}`, art:BOSSART[s.boss]||"", accent:c[1], color:`linear-gradient(135deg,${c[0]},${c[1]})`, shelf:key+"-v"}); });
   }
 });
@@ -337,7 +340,7 @@ function hero(){
   const nCrown = s && s.perfect ? s.perfect.length : 0;
   let h = `<div class="ava ${nCrown?"maestro":""}" id="ava">${E8.avatarSVG(s?s.equipped:null)}</div><div class="podium"></div>`;
   if (s) {
-    h += `<div class="pname D">JUGADOR/A #${s.nr}</div>${"title" in s ? `<button class="titulo D" onclick="titlePicker()" title="Elige tu título – Titel wählen"><span>${titleOf(s)[1]}</span></button><br>` : ""}${nCrown?`<div class="crowns" title="Juegos sin ningún error – Spiele ohne Fehler">👑 Maestro/a × ${nCrown}</div>`:""}${s && window.CROMOS?`<a class="albumlink" href="album.html">📒 Álbum ${CROMOS.filter(c=>cromoState(s,c.id).got).length}/${CROMOS.length}</a>`:""}<div class="psub">${SITE.sub}</div><div class="badges">${ACH.map(a=>`<span class="${s.stats&&a[3](s)?"":"off"}" title="${a[1]}: ${a[2]}">${a[0]}</span>`).join("")}</div>${"mustSetPin" in s ? `<button class="pinlink" onclick="pinDialog(false)">🔑 Cambiar PIN</button>` : ""}`;
+    h += `<div class="pname D">JUGADOR/A #${s.nr}</div>${"title" in s ? `<button class="titulo D" onclick="titlePicker()" title="Elige tu título – Titel wählen"><span>${titleOf(s)[1]}</span></button><br>` : ""}${nCrown?`<div class="crowns" title="Juegos sin ningún error – Spiele ohne Fehler">👑 Maestro/a × ${nCrown}</div>`:""}${s && window.CROMOS?`<a class="albumlink" href="album.html">📒 Álbum ${CROMOS.filter(c=>cromoState(s,c.id).got).length}/${CROMOS.length}</a>`:""}<a class="albumlink" href="card.html">🃏 Mi carta${(v => v === null ? "" : " · " + v)(SKILL.calc(SKILL.fromState(s).now).all)}</a>${s.teacher ? `<a class="albumlink" href="lehrer.html">📊 Admin</a>` : ""}<div class="psub">${SITE.sub}</div><div class="badges">${ACH.map(a=>`<span class="${s.stats&&a[3](s)?"":"off"}" title="${a[1]}: ${a[2]}">${a[0]}</span>`).join("")}</div>${"mustSetPin" in s ? `<button class="pinlink" onclick="pinDialog(false)">🔑 Cambiar PIN</button>` : ""}`;
   } else if (E8.online()) {
     h += `<div class="login"><div class="D" style="font-size:22px">INICIAR SESIÓN</div><div class="de" style="margin-bottom:8px">¡Gana monedas y viste a tu avatar! – Melde dich an.</div>
       <div class="row" style="align-items:flex-end"><div><label>NÚMERO</label><input id="nr" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
@@ -448,6 +451,8 @@ function mineBox(){
         <button class="tbtn2" onclick="openGoal()">${ready&&lvOk?"🛒 ¡Comprar!":"Ver en la tienda"}</button></div></div></div>`;
     } else h += `<div class="tile"><h3 class="D">🎯 MI OBJETIVO</h3><p style="margin:4px 0">¿Para qué ahorras? Elige algo en la tienda y mira cuánto te falta.</p><div class="de">Wähle in der Tienda ein Teil als Ziel (🎯) – hier siehst du dann, wie viele Münzen noch fehlen.</div><button class="tbtn2" onclick="tab=0;openShop('shop')">🛒 Ir a la tienda</button></div>`;
   }
+  const ct = s.city;
+  if (ct && (ct.phase === "vorschlag" && !ct.mine || ct.phase === "abstimmung" && !ct.vote)) h = `<div class="tile"><h3 class="D">🗳️ ¿CÓMO SE LLAMA NUESTRA CIUDAD?</h3><p style="margin:4px 0">${ct.phase === "vorschlag" ? "¡Propón un nombre!" : "¡Vota por tu nombre favorito!"}</p><div class="de">${ct.phase === "vorschlag" ? "Schlag einen Namen für eure Stadt vor." : "Stimme für deinen Lieblingsnamen ab."}</div><a class="tbtn2" style="display:inline-block;text-decoration:none" href="home.html#hood">Ir a la ciudad</a></div>` + h;
   if (innerWidth <= 900) { el.innerHTML = h0; $("mine2").innerHTML = h; }
   else el.innerHTML = h0 + h;
 }

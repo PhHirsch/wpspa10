@@ -72,7 +72,7 @@
 <body>
 <div class="wrap" id="app"></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
-<script src="game.js?v=16"></script>
+<script src="game.js?v=17"></script>
 <script src="house.js?v=17"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -84,7 +84,8 @@ const ICON = { tree:"🌳", pine:"🌲", apple:"🍎", flowers:"🌷", veg:"🥕
   chimney:"💨", solar:"☀️", dish:"📡", flag:"🚩", rooster:"🐓", turbine:"🌬️", lights:"✨", telescope:"🔭", heli:"🚁",
   picket:"🪵", hedge:"🌿", castle:"🏰", space:"🚀", door:"🚪" };
 const MON = ["","ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-let HMODE = "town", ZOOM = 100, VIEW = "build", TAB = 0, SPOT = "yard1", RSPOT = "roofx", trying = null, busy = false, HOUSES = null;
+let HMODE = "town", ZOOM = 100, VIEW = "build", TAB = 0, SPOT = "yard1", RSPOT = "roofx", trying = null, busy = false, HOUSES = null, CITYN = "";
+const esc = s => String(s === undefined || s === null ? "" : s).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
 const st = () => { const s = E8.getSession(); return s && s.state; };
 const stars = () => (st() && st().starsTotal) || 0;
@@ -102,7 +103,7 @@ function lockReason(it) {
 function page() {
   const s = st();
   const tabs = `<div class="tabsTop"><button class="D ${VIEW === "build" ? "on" : ""}" data-v="build">MI CASA</button><button class="D ${VIEW === "hood" ? "on" : ""}" data-v="hood">LA CIUDAD</button></div>`;
-  $("app").innerHTML = `<div class="top"><img src="logo.svg" alt="" style="width:44px;height:44px"><a class="back" href="./">← Inicio</a><div class="D title">${VIEW === "hood" ? "NUESTRA CIUDAD" : "MI CASA"}</div>
+  $("app").innerHTML = `<div class="top"><img src="logo.svg" alt="" style="width:44px;height:44px"><a class="back" href="./">← Inicio</a><div class="D title">${VIEW === "hood" ? (CITYN ? esc(CITYN).toUpperCase() : "NUESTRA CIUDAD") : "MI CASA"}</div>
     ${s ? `<div class="pills"><span class="pill">⭐ ${stars()}</span><span class="pill">🪙 ${s.coins}</span></div>` : ""}</div>${tabs}<div id="view"></div>`;
   document.querySelectorAll(".tabsTop button").forEach(b => b.onclick = () => { VIEW = b.dataset.v; page(); });
   if (VIEW === "hood") return hood();
@@ -178,10 +179,24 @@ async function buy(id) {
   else { $("msg").className = "msg"; $("msg").textContent = E8.errText(r.error); }
 }
 
+/* Namenswahl (gesteuert in lehrer.html): Vorschläge sammeln → abstimmen → Name steht über der Stadt */
+function cityPanel(msg) {
+  const c = st() && st().city, el = $("cityp"); if (!el) return;
+  if (!c || (c.phase !== "vorschlag" && c.phase !== "abstimmung")) { el.innerHTML = ""; return; }
+  const T = {"h": "¿Cómo se llama nuestra ciudad?", "p": "Propón un nombre (2–20 letras). Tu profe mira las propuestas y luego votáis todos.", "b": "Proponer", "mine": "Tu propuesta", "no": "Este nombre no puede ser. Propón otro. – Dieser Name geht leider nicht, schlag einen anderen vor.", "ok": "¡Aceptado! Pronto votáis. – Freigegeben!", "w": "Tu profe todavía lo mira. – Deine Lehrkraft schaut ihn sich noch an.", "v": "¡Vota por un nombre!", "vd": "Tippe auf deinen Lieblingsnamen. Bis zum Ende kannst du deine Stimme noch ändern.", "e": "Escribe un nombre. – Schreib einen Namen."};
+  el.innerHTML = `<div class="panel" style="margin-bottom:12px"><h2 class="D" style="margin:0 0 6px">🗳️ ${c.phase === "vorschlag" ? T.h : T.v}</h2>` + (c.phase === "vorschlag"
+    ? `<p style="margin:4px 0">${T.p}</p><p class="de">Schlag einen Namen vor. Deine Lehrkraft schaut sich die Namen an, dann stimmt ihr ab.</p>${c.mine ? `<p>${T.mine}: <b>${esc(c.mine)}</b><br>${c.status === "ok" ? T.ok : c.status === "nein" ? T.no : T.w}</p>` : ""}${c.status === "ok" ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="cn" maxlength="20" autocomplete="off" style="font-size:20px;padding:10px 12px;border-radius:10px;border:2px solid #ffd23a;background:#0d1730;color:#fff;width:min(280px,100%)"><button class="btn primary" id="cs">${T.b}</button></div>`}`
+    : `<p class="de">${T.vd}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${(c.opts || []).map(o => `<button class="btn ${String(c.vote) === String(o.i) ? "primary" : ""}" data-cv="${o.i}">${String(c.vote) === String(o.i) ? "✔ " : ""}${esc(o.t)}</button>`).join("")}</div>`) + `<div class="msg" id="cm">${msg || ""}</div></div>`;
+  const send = async (a, d) => { el.querySelectorAll("button").forEach(b => b.disabled = true); const r = await E8.call(a, d); cityPanel(r.ok ? "" : E8.errText(r.error)); };
+  if ($("cs")) $("cs").onclick = () => { const v = $("cn").value.trim(); if (!v) { $("cm").textContent = T.e; return; } send("citysuggest", { text: v }); };
+  el.querySelectorAll("[data-cv]").forEach(b => b.onclick = () => send("cityvote", { i: b.dataset.cv }));
+}
+
 async function hood() {
-  $("view").innerHTML = `<div class="bar2" style="margin:0 0 10px"><div class="tabs" style="margin:0"><button class="${HMODE === "town" ? "on" : ""}" data-m="town">🗺️ Ciudad</button><button class="${HMODE === "list" ? "on" : ""}" data-m="list">▦ Lista</button></div>${HMODE === "town" ? `<button class="btn" id="zo">－</button><button class="btn" id="zi">＋</button>` : ""}<span class="de">Toca una casa para visitarla. – Tippe auf ein Haus, um es zu besuchen.</span></div><div id="hood">Cargando … 🏘️</div>`;
+  $("view").innerHTML = `<div id="cityp"></div><div class="bar2" style="margin:0 0 10px"><div class="tabs" style="margin:0"><button class="${HMODE === "town" ? "on" : ""}" data-m="town">🗺️ Ciudad</button><button class="${HMODE === "list" ? "on" : ""}" data-m="list">▦ Lista</button></div>${HMODE === "town" ? `<button class="btn" id="zo">－</button><button class="btn" id="zi">＋</button>` : ""}<span class="de">Toca una casa para visitarla. – Tippe auf ein Haus, um es zu besuchen.</span></div><div id="hood">Cargando … 🏘️</div>`;
+  cityPanel();
   document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { HMODE = b.dataset.m; hood(); });
-  if (!HOUSES) { const r = await E8.api("houses", {}); HOUSES = r.ok ? r.houses : []; if (!r.ok) { $("hood").textContent = E8.errText(r.error); return; } }
+  if (!HOUSES) { const r = await E8.api("houses", {}); HOUSES = r.ok ? r.houses : []; if (r.city) { CITYN = r.city; document.querySelector(".top .title").textContent = CITYN.toUpperCase(); } if (!r.ok) { $("hood").textContent = E8.errText(r.error); return; } }
   const me = E8.getSession() ? E8.getSession().nr : null;
   const list = HOUSES.slice().sort((a, b) => (a.nr === me ? -1 : b.nr === me ? 1 : Number(a.nr) - Number(b.nr)));
   if (!list.length) { $("hood").textContent = "Todavía no hay casas. – Noch keine Häuser."; return; }

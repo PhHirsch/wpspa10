@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi carta de jugador · Los Juegos del Ciervo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 30% 0%,#25407a 0%,#0c1226 65%);color:#f2f6ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.4}
+  main{max-width:1040px;margin:0 auto;padding:14px}
+  .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+  .top a{color:#b9c8ea;text-decoration:none;font-weight:600}
+  h1{font-size:30px;margin:0;font-weight:900;font-style:italic} h2{font-size:22px;margin:0 0 10px}
+  .de{color:#a9b8da;font-size:14px;font-style:italic}
+  .cols{display:grid;grid-template-columns:330px 1fr;gap:22px;align-items:start}
+  .pc{position:relative;padding:20px 22px 34px;color:#22190a;border-radius:26px 26px 60px 60px;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.55);overflow:hidden}
+  .pc::before{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.55) 50%,transparent 58%);animation:sh 6s infinite;pointer-events:none}
+  @keyframes sh{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+  .t0{background:linear-gradient(160deg,#f0c49a,#b8743c)} .t1{background:linear-gradient(160deg,#f4f7fb,#a9b4c4)} .t2{background:linear-gradient(160deg,#fff0a8,#e0a21c)}
+  .pc .hd{display:flex;justify-content:space-between;align-items:flex-start}
+  .pc .ov{font-size:68px;font-weight:900;line-height:.95} .pc .tier{display:inline-block;background:#22190a;color:#fff;border-radius:9px;padding:3px 10px;font-size:13px;font-weight:800;letter-spacing:.08em;margin-top:6px}
+  .pc .av{width:170px;border-radius:20px;overflow:hidden}
+  .pc .nm{text-align:center;font-weight:900;font-size:25px;border-top:3px solid #22190a;border-bottom:3px solid #22190a;margin:12px 0;padding:5px 0;letter-spacing:.04em}
+  .pc .tt{text-align:center;font-weight:700;margin-top:-8px;margin-bottom:8px;font-size:14px}
+  .pc .sk{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+  .pc .sk div{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:14px;white-space:nowrap} .pc .sk b{font-size:25px;min-width:34px;text-align:right}
+  .pc .sk .off{opacity:.45}
+  .tiers{display:flex;gap:8px;justify-content:center;margin-top:12px;font-size:13px;font-weight:700;flex-wrap:wrap} .tiers span{padding:4px 11px;border-radius:9px;color:#22190a}
+  .box{background:#141d38;border:1px solid #2c3b66;border-radius:18px;padding:18px;margin-bottom:16px}
+  .up{display:flex;gap:14px;align-items:center;background:#1d3a2c;border-color:#3f8f63} .up .ic{font-size:34px}
+  .line{display:grid;grid-template-columns:190px 1fr 40px;gap:12px;align-items:center;margin:11px 0}
+  .line .n small{display:block;color:#a9b8da;font-style:italic;font-size:13px}
+  .bar{height:16px;border-radius:9px;background:#0b1126;border:1px solid #33446f;overflow:hidden} .bar i{display:block;height:100%;border-radius:8px;background:#4ccb7c} .bar.lo i{background:#ff9a3c}
+  .bar.none{border-style:dashed;background:none}
+  .line b{font-size:22px;text-align:right}
+  .tr{display:inline-block;background:#ff9a3c;color:#231200;font-weight:800;font-size:13px;border-radius:8px;padding:4px 10px;text-decoration:none;margin-top:4px}
+  .btn{display:inline-block;background:#ffd23a;color:#231a00;font-weight:900;font-size:19px;border-radius:14px;padding:13px 22px;text-decoration:none}
+  @media(max-width:820px){.cols{grid-template-columns:1fr}.pc{max-width:340px;margin:0 auto}.line{grid-template-columns:130px 1fr 34px}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="game.js?v=17"></script>
+<script src="skills.js?v=1"></script>
+<script>
+const T = {"card": "Mi carta de jugador", "lobby": "Inicio", "priv": "Solo tú y tu profe veis esta carta. – Nur du und deine Lehrkraft sehen diese Karte.", "login": "Inicia sesión para ver tu carta. – Melde dich an.", "total": "TOTAL", "tiers": ["BRONCE", "PLATA", "ORO"], "week": "DESDE EL LUNES – SEIT MONTAG", "neu": "¡nuevo!", "skills": "Tus habilidades", "tip": "Entrenamiento recomendado", "how": "Cuantos menos errores y cuantos más juegos diferentes, más alto el número. – Weniger Fehler und mehr verschiedene Spiele machen die Zahl größer. Es zählt die beste deiner letzten 3 Runden.", "go": "Entrenar"};
+const $ = id => document.getElementById(id), HD = p => `<div class="top"><a href="./">← ${T.lobby}</a><h1>${T.card}</h1><span class="de">${T.priv}</span></div>${p}`;
+function draw() {
+  const se = E8.getSession(), s = se && se.state;
+  if (!s) { $("app").innerHTML = HD(`<div class="box" style="text-align:center"><div style="font-size:56px">🃏</div><h2>${T.login}</h2><a class="btn" href="./">${T.lobby}</a></div>`); return; }
+  const A = SKILL.fromState(s), now = SKILL.calc(A.now), old = SKILL.calc(A.old), t = SKILL.tier(now.all);
+  const got = now.list.filter(x => x.v !== null), weak = got.slice().sort((a, b) => a.acc - b.acc)[0], next = weak && weak.acc < .85 ? weak : now.list.find(x => x.v === null) || got.slice().sort((a, b) => a.v - b.v)[0];
+  const up = A.dated ? now.list.map((x, i) => ({ n: x.n, d: x.v === null ? 0 : old.list[i].v === null ? "neu" : x.v - old.list[i].v })).filter(x => x.d) : [];
+  $("app").innerHTML = HD(`<div class="cols"><div>
+    <div class="pc t${t}"><div class="hd"><div><div class="ov">${now.all === null ? "–" : now.all}</div><div style="font-weight:800;letter-spacing:.1em;font-size:13px">${T.total}</div><div class="tier">${T.tiers[t]}</div></div><div class="av">${E8.myAvatar()}</div></div>
+      <div class="nm">PLAYER #${s.nr}</div><div class="tt">LEVEL ${s.level} · ⭐ ${s.starsTotal || 0}${(s.perfect || []).length ? " · 👑 " + s.perfect.length : ""}</div>
+      <div class="sk">${now.list.map(x => `<div class="${x.v === null ? "off" : ""}"><b>${x.v === null ? "🔒" : x.v}</b>${x.s}</div>`).join("")}</div></div>
+    <div class="tiers"><span style="background:#d89a62">${T.tiers[0]} 0–59</span><span style="background:#c6cfdb">${T.tiers[1]} 60–79</span><span style="background:#f0c338">${T.tiers[2]} 80–99</span></div></div>
+  <div>${up.length ? `<div class="box up"><div class="ic">${up.some(x => x.d === "neu" || x.d > 0) ? "📈" : "💪"}</div><div><div style="font-size:13px;font-weight:800;letter-spacing:.1em;color:#9ff0c0">${T.week}</div><div style="font-size:19px;font-weight:800">${up.map(x => x.d === "neu" ? `${x.n}: ${T.neu}` : `${x.d > 0 ? "+" : ""}${x.d} ${x.n}`).join(" · ")}</div></div></div>` : ""}
+    <div class="box"><h2>${T.skills}</h2>${now.list.map(x => `<div class="line"><div class="n">${x.n}<small>${x.de}</small>${x === weak && x.acc < .85 && x.train ? `<a class="tr" href="${x.train[0]}">${T.tip} ›</a>` : ""}</div><div class="bar ${x.v === null ? "none" : x.acc < .75 ? "lo" : ""}">${x.v === null ? "" : `<i style="width:${x.v}%"></i>`}</div><b>${x.v === null ? "🔒" : x.v}</b></div>`).join("")}
+      <p class="de">${T.how}</p>${next && next.train ? `<a class="btn" href="${next.train[0]}">🎯 ${T.go}: ${next.train[1]}</a>` : ""}</div></div></div>`);
+}
+draw(); if (E8.getSession()) E8.call("login").then(r => { if (r.ok) draw(); });
+</script>
+</body>
+</html>

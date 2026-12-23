@@ -89,7 +89,7 @@ function doGet() { return out({ ok: true, msg: "Español WP 10 Speicher läuft."
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(15000);
+    lock.waitLock(28000);
     const d = JSON.parse(e.postData.contents);
     return out(handle(d));
   } catch (err) {
@@ -107,13 +107,14 @@ function handle(d) {
   if (!d || typeof d.action !== "string") return { ok: false, error: "bad" };
   loadCat();
   if (d.action === "scores") return { ok: true, scores: scores() };
-  if (d.action === "houses") return { ok: true, houses: houses() };
+  if (d.action === "houses") return { ok: true, houses: houses(), city: cityCfg().name || "" };
   const a = auth(d);
   if (a.error) return { ok: false, error: a.error };
   const p = a.p;
   switch (d.action) {
     case "login":
       p.sh.getRange(p.row, C.LOGIN + 1).setValue(new Date());
+      if (Array.isArray(d.stats)) d.stats.slice(0, 5).forEach(x => addStat(p, x && x.g, x, false));
       return { ok: true, state: state(p) };
     case "result": return result(p, d);
     case "buy": return buy(p, d);
@@ -124,6 +125,11 @@ function handle(d) {
     case "savegame": return saveGame(p, d);
     case "loadgame": return loadGame(p, d);
     case "delsave": return delSave(p, d);
+    case "citysuggest": return citySuggest(p, d);
+    case "cityvote": return cityVote(p, d);
+    case "cityset": return citySet(p, d);
+    case "teacher": return teacherData(p);
+    case "resetpin": return resetPin(p, d);
   }
   return { ok: false, error: "bad" };
 }
@@ -238,7 +244,7 @@ const RETOS = {
   jugar3:   { t: "Juega 3 juegos", de: "3 Spiele spielen", n: 3, f: (w, x) => w.filter(r => NOPLAY.indexOf(r[2]) < 0).length },
   dias3:    { t: "Juega en 3 días distintos", de: "An 3 verschiedenen Tagen spielen", n: 3, f: (w, x) => Object.keys(w.reduce((a, r) => (a[x.day(r)] = 1, a), {})).length },
   diario:   { t: "Vence 2 veces al Jefe del día", de: "2x den Jefe del día spielen", n: 2, f: (w, x) => w.filter(r => r[2] === "daily").length },
-  perfecto: { t: "1 juego sin ningún error", de: "1 Spiel ganz ohne Fehler", n: 1, f: (w, x) => w.filter(r => NOPLAY.indexOf(r[2]) < 0 && String(r[3]) !== "" && Number(r[3]) === 0).length },
+  perfecto: { t: "1 juego sin ningún error", de: "1 Spiel ganz ohne Fehler", n: 1, f: (w, x) => w.filter(r => NOPLAY.indexOf(r[2]) < 0 && String(r[3]) !== "" && Number(r[3]) === 0 && !Number(r[9])).length },
   tres:     { t: "⭐⭐⭐ en un juego", de: "3 Sterne in einem Spiel", n: 1, f: (w, x) => w.filter(r => NOPLAY.indexOf(r[2]) < 0 && Number(r[4]) >= 3).length },
   dificil:  { t: "1 juego en modo difícil", de: "1 Spiel im Modo difícil", n: 1, f: (w, x) => w.filter(r => /-dificil$/.test(r[2])).length },
   errores:  { t: "Vence al Monstruo de los Errores", de: "Die Fehler-Kiste spielen (leer = geschafft)", n: 1, f: (w, x) => x.boxEmpty ? 1 : w.filter(r => r[2] === "review").length },
@@ -281,7 +287,7 @@ function state(p) {
     if (g.indexOf("adv-") === 0) adv[g] = 1;
     if (g === "reto") return;
     if (g === "daily") { daily++; return; }
-    if (g !== "review" && String(r[3]) !== "" && Number(r[3]) === 0) perfect[g] = 1;
+    if (g !== "review" && String(r[3]) !== "" && Number(r[3]) === 0 && !Number(r[9])) perfect[g] = 1;
     if (g === "review") return;
     if (plays[g] && s > (stars[g] || 0)) improved = true;
     stars[g] = Math.max(stars[g] || 0, s);
@@ -291,6 +297,7 @@ function state(p) {
   const dailyToday = res.some(r => r[2] === "daily" && r[0] instanceof Date && Utilities.formatDate(r[0], TZ, "yyyy-MM-dd") === today);
   const sk = streakOf(days, today);
   return {
+    acc: accOf(res), teacher: isTeacher(p), city: cityState(p.v[C.NR]),
     adv: Object.keys(adv).length, meta: meta, perfect: Object.keys(perfect), streak: sk.now, streakToday: !!days[today], streakBest: sk.best,
     fresh: !p.v[C.AVATAR], mustSetPin: String(p.v[C.EIGEN] || "").trim() !== "ja", nr: String(p.v[C.NR]), coins: Number(p.v[C.MUENZEN]) || 0,
     owned: owned(p.v), equipped: equippedOf(p.v), stars: stars, house: houseOf(p.v), review: reviewOf(p.v),
@@ -314,9 +321,10 @@ function result(p, d) {
   const mistakes = Math.floor(Number(d.mistakes));
   const secs = Math.max(0, Math.min(36000, Math.floor(Number(d.secs) || 0)));
   const total = Math.floor(Number(d.total) || 0);
+  const hints = Math.max(0, Math.min(200, Math.floor(Number(d.hints) || 0)));
   if (!/^[a-z0-9-]{1,40}$/.test(game) || !(mistakes >= 0 && mistakes < 1000)) return { ok: false, error: "bad" };
   let stars;
-  if (total > 0 && total <= 300) { const q = mistakes / total; stars = q <= 0.1 ? 3 : q <= 0.25 ? 2 : 1; }
+  if (total > 0 && total <= 300) { const q = (mistakes + hints / 4) / total; stars = q <= 0.1 ? 3 : q <= 0.25 ? 2 : 1; }
   else stars = mistakes <= 2 ? 3 : mistakes <= 6 ? 2 : 1;
   const prev = allResults().filter(r => String(r[1]) === String(p.v[C.NR]) && r[2] === game);
   const best = prev.reduce((m, r) => Math.max(m, Number(r[4]) || 0), 0);
@@ -325,11 +333,13 @@ function result(p, d) {
   let earned;
   if (game === "daily") earned = todayCount === 0 ? stars * MUENZEN_DAILY_PRO_STERN : 0;
   else if (game === "review") earned = todayCount === 0 ? stars * 3 : 0;
-  else if (prev.length === 0) earned = 10 + stars * 10;
+  else if (prev.length === 0) earned = 10 + stars * 10 - Math.min(10, hints); // jede Hilfe ab Stufe 2 kostet 1 Münze, höchstens 10
   else if (stars > best) earned = (stars - best) * 10;
   else earned = todayCount < MAX_BELOHNTE_WDH_PRO_TAG ? MUENZEN_WIEDERHOLUNG : 0;
-  SpreadsheetApp.getActive().getSheetByName("Ergebnisse")
-    .appendRow([new Date(), Number(p.v[C.NR]), game, mistakes, stars, earned, prev.length + 1, secs, total || ""]);
+  const er = SpreadsheetApp.getActive().getSheetByName("Ergebnisse");
+  if (er.getRange(1, 10).getValue() === "") er.getRange(1, 10).setValue("Hilfen").setFontWeight("bold");
+  er.appendRow([new Date(), Number(p.v[C.NR]), game, mistakes, stars, earned, prev.length + 1, secs, total || "", hints]);
+  if (d.stat) addStat(p, game, d.stat, true);
   const coins = (Number(p.v[C.MUENZEN]) || 0) + earned;
   p.sh.getRange(p.row, C.MUENZEN + 1).setValue(coins);
   p.v[C.MUENZEN] = coins;
@@ -350,8 +360,8 @@ function result(p, d) {
     const ex = extrasOf(p.v); ex.retoW = rt.week; setExtras(p, ex);
     retoNew = true;
   }
-  try { uebersicht(); } catch (x) {}
-  const perfectNew = mistakes === 0 && game !== "daily" && game !== "review" && !prev.some(r => String(r[3]) !== "" && Number(r[3]) === 0);
+  try { const cc = CacheService.getScriptCache(); if (!cc.get("uebT")) { cc.put("uebT", "1", 120); uebersicht(); } } catch (x) {}
+  const perfectNew = mistakes === 0 && !hints && game !== "daily" && game !== "review" && !prev.some(r => String(r[3]) !== "" && Number(r[3]) === 0 && !Number(r[9]));
   return { ok: true, retoNew: retoNew, perfectNew: perfectNew, earned: earned, stars: stars, first: prev.length === 0, improved: prev.length > 0 && stars > best, daily: game === "daily", review: game === "review", state: state(p) };
 }
 
@@ -434,7 +444,7 @@ function scores() {
     const g = r[2], nr = String(r[1]);
     xp[nr] = (xp[nr] || 0) + (Number(r[5]) || 0);
     if (!g || NOPLAY.indexOf(g) >= 0 || NOSCORE.indexOf(nr) >= 0) return;
-    const m = Number(r[3]) || 0, t = Number(r[7]) || 99999;
+    const m = Number(r[3]) || 0, h = Number(r[9]) || 0, t = (Number(r[7]) || 99999) + h * 100000;
     best[g] = best[g] || {};
     const b = best[g][nr];
     if (!b || m < b.m || (m === b.m && t < b.t)) best[g][nr] = { m: m, t: t };
@@ -443,8 +453,8 @@ function scores() {
   for (let i = 1; i < P.v.length; i++) eq[String(P.v[i][C.NR])] = equippedOf(P.v[i]);
   const out = {};
   Object.keys(best).forEach(g => {
-    out[g] = Object.keys(best[g]).map(nr => ({ nr: nr, mistakes: best[g][nr].m, secs: best[g][nr].t === 99999 ? null : best[g][nr].t }))
-      .sort((a, b) => a.mistakes - b.mistakes || (a.secs || 99999) - (b.secs || 99999)).slice(0, 3)
+    out[g] = Object.keys(best[g]).map(nr => ({ nr: nr, mistakes: best[g][nr].m, secs: best[g][nr].t % 100000 === 99999 ? null : best[g][nr].t % 100000, o: best[g][nr].t }))
+      .sort((a, b) => a.mistakes - b.mistakes || a.o - b.o).slice(0, 3)
       .map(x => Object.assign(x, { eq: eq[x.nr] || DEFAULT, level: levelOf(xp[x.nr] || 0) }));
   });
   return out;
@@ -476,4 +486,112 @@ function uebersicht() {
   sh.getRange(1, 1, 1, rows[0].length).setFontWeight("bold");
   sh.setFrozenRows(1); sh.setFrozenColumns(1);
   if (rows.length > 1) sh.getRange(2, 5, rows.length - 1, 1).setNumberFormat("dd.MM. HH:mm");
+}
+
+/* ===== Lehrkraft-Ansicht (lehrer.html), nur für diese Nummern ===== */
+const LEHRER = ["30"];
+function isTeacher(p) { return LEHRER.indexOf(String(p.v[C.NR]).trim()) >= 0; }
+function sheetOf(name, head) {
+  const ss = SpreadsheetApp.getActive(); let sh = ss.getSheetByName(name);
+  if (!sh && head) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); }
+  return sh;
+}
+/* Blatt "Statistik": ein Eintrag pro Spielrunde. Gleiche Start-ID = gleiche Runde, der letzte Eintrag zählt. */
+const STAT_KOPF = ["Zeitpunkt", "Nr", "Spiel", "Start-ID", "Fertig", "Aufgaben", "1. Versuch richtig", "Falsche Antworten", "Davon sehr schnell", "Hilfen", "Aktive Zeit (s)", "Falsch"];
+function addStat(p, game, x, done) {
+  if (!x || typeof x !== "object" || !/^[a-z0-9-]{1,40}$/.test(String(game || ""))) return;
+  const n = (v, m) => Math.max(0, Math.min(m, Math.floor(Number(v) || 0)));
+  if (!n(x.n, 400)) return;
+  const w = (Array.isArray(x.w) ? x.w : []).slice(0, 12).map(s => String(s).replace(/[<>]/g, "").slice(0, 90));
+  sheetOf("Statistik", STAT_KOPF).appendRow([new Date(), Number(p.v[C.NR]), String(game), String(n(x.id, 9e14)), done ? 1 : 0, n(x.n, 400), n(x.f, 400), n(x.v, 999), n(x.fw, 999), n(x.h, 999), n(x.s, 36000), JSON.stringify(w)]);
+}
+/* Trefferquote einer Runde: 1 = fehlerfrei. Hilfen (Stufe 2 und 3) zählen halb wie ein Fehler. */
+function quote(r) {
+  const t = Number(r[8]) || 0, m = Number(r[3]) || 0, h = Number(r[9]) || 0;
+  if (!t || t > 300) return [0.4, 0.6, 0.8, 0.95][Number(r[4]) || 0] || 0.4;
+  return Math.max(0, 1 - (m + h / 2) / t);
+}
+/* Pro Spiel: [jetzt, Stand am letzten Montag], jeweils das Beste der letzten 3 Runden (Hard mode zählt mit) */
+function accOf(res) {
+  const W = weekInfo().key, now = {}, old = {};
+  res.forEach(r => {
+    const g = String(r[2]).replace(/-(hard|dificil)$/, ""); if (!g || g === "reto") return;
+    const q = quote(r); (now[g] = now[g] || []).push(q);
+    if (r[0] instanceof Date && Utilities.formatDate(r[0], TZ, "yyyy-MM-dd") < W) (old[g] = old[g] || []).push(q);
+  });
+  const best = a => a ? Math.round(Math.max.apply(null, a.slice(-3)) * 100) / 100 : null, o = {};
+  Object.keys(now).forEach(g => o[g] = [best(now[g]), best(old[g])]);
+  return o;
+}
+function teacherData(p) {
+  if (!isTeacher(p)) return { ok: false, error: "teacher" };
+  const P = players(), pl = [], ts = d => d instanceof Date ? d.getTime() : 0;
+  for (let i = 1; i < P.v.length; i++) {
+    const v = P.v[i], nr = String(v[C.NR]).trim(); if (!nr || NOSCORE.indexOf(nr) >= 0) continue;
+    pl.push({ nr: nr, coins: Number(v[C.MUENZEN]) || 0, login: ts(v[C.LOGIN]), own: String(v[C.EIGEN]).trim() === "ja", pin: String(v[C.EIGEN]).trim() === "ja" ? "" : String(v[C.PIN]).padStart(4, "0"), eq: equippedOf(v), review: reviewOf(v) });
+  }
+  const st = sheetOf("Statistik"), city = cityCfg();
+  return { ok: true, players: pl,
+    res: allResults().map(r => [ts(r[0]), String(r[1]), r[2], Number(r[3]) || 0, Number(r[4]) || 0, Number(r[5]) || 0, Number(r[7]) || 0, Number(r[8]) || 0, Number(r[9]) || 0]),
+    stat: st ? st.getDataRange().getValues().slice(1).map(r => [ts(r[0]), String(r[1]), r[2], String(r[3]), Number(r[4]) || 0, Number(r[5]) || 0, Number(r[6]) || 0, Number(r[7]) || 0, Number(r[8]) || 0, Number(r[9]) || 0, Number(r[10]) || 0, String(r[11] || "[]")]) : [],
+    city: { name: city.name || "", phase: city.phase || "", list: cityRows().map(x => ({ i: x.i, nr: x.nr, t: x.t, s: x.s, n: cityRows().filter(y => String(y.vote) === String(x.i)).length })) } };
+}
+/** Neue Start-PIN für eine Spielerin / einen Spieler. Beim nächsten Login muss eine eigene PIN gewählt werden. */
+function resetPin(p, d) {
+  if (!isTeacher(p)) return { ok: false, error: "teacher" };
+  const q = player(String(d.who || "").trim()); if (!q || NOSCORE.indexOf(String(q.v[C.NR]).trim()) >= 0) return { ok: false, error: "bad" };
+  const pin = String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+  q.sh.getRange(q.row, C.PIN + 1).setNumberFormat("@").setValue(pin);
+  q.sh.getRange(q.row, C.EIGEN + 1).setValue("");
+  q.sh.getRange(q.row, C.FEHL + 1, 1, 2).setValues([[0, ""]]);
+  return { ok: true, pin: pin };
+}
+
+/* ===== Namenswahl für die Stadt: "" → vorschlag → abstimmung → fertig (gesteuert in lehrer.html) ===== */
+function cityCfg() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("city") || "{}"); } catch (x) { return {}; } }
+function setCity(c) { PropertiesService.getScriptProperties().setProperty("city", JSON.stringify(c)); }
+const CITY_KOPF = ["Nr", "Vorschlag", "Freigabe", "Stimme für Zeile"];
+function cityRows() {
+  const sh = sheetOf("Stadtname"); if (!sh) return [];
+  return sh.getDataRange().getValues().slice(1).map((r, k) => ({ i: k + 2, nr: String(r[0]), t: String(r[1] || ""), s: String(r[2] || ""), vote: r[3] || "" })).filter(x => x.nr);
+}
+function cityState(nr) {
+  const c = cityCfg(), o = { name: c.name || "", phase: c.phase || "" };
+  if (o.phase !== "vorschlag" && o.phase !== "abstimmung") return o;
+  const R = cityRows(), me = R.find(x => x.nr === String(nr));
+  o.mine = me ? me.t : ""; o.status = me ? me.s : ""; o.vote = me ? me.vote : "";
+  if (o.phase === "abstimmung") o.opts = R.filter(x => x.t && x.s === "ok").map(x => ({ i: x.i, t: x.t }));
+  return o;
+}
+function cityMine(p) {
+  const sh = sheetOf("Stadtname", CITY_KOPF), nr = String(p.v[C.NR]).trim();
+  let me = cityRows().find(x => x.nr === nr);
+  if (!me) { sh.appendRow([Number(nr), "", "", ""]); me = cityRows().find(x => x.nr === nr); }
+  return { sh: sh, i: me.i };
+}
+function citySuggest(p, d) {
+  if (cityCfg().phase !== "vorschlag") return { ok: false, error: "city" };
+  const t = String(d.text || "").replace(/\s+/g, " ").trim();
+  if (t.length < 2 || t.length > 20 || !/^[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 .'’!&-]*$/.test(t)) return { ok: false, error: "cityname" };
+  const m = cityMine(p); m.sh.getRange(m.i, 2, 1, 2).setValues([[t, ""]]);
+  return { ok: true, state: state(p) };
+}
+function cityVote(p, d) {
+  if (cityCfg().phase !== "abstimmung") return { ok: false, error: "city" };
+  const x = cityRows().find(r => String(r.i) === String(d.i) && r.t && r.s === "ok"); if (!x) return { ok: false, error: "bad" };
+  const m = cityMine(p); m.sh.getRange(m.i, 4).setValue(x.i);
+  return { ok: true, state: state(p) };
+}
+function citySet(p, d) {
+  if (!isTeacher(p)) return { ok: false, error: "teacher" };
+  const c = cityCfg(), sh = sheetOf("Stadtname", CITY_KOPF);
+  if (d.row) { const x = cityRows().find(r => String(r.i) === String(d.row)); if (!x) return { ok: false, error: "bad" }; sh.getRange(x.i, 3).setValue(d.ok ? "ok" : "nein"); }
+  if ("phase" in d) {
+    const ph = String(d.phase); if (["", "vorschlag", "abstimmung", "fertig"].indexOf(ph) < 0) return { ok: false, error: "bad" };
+    if (ph === "vorschlag" && d.fresh) { sh.clearContents(); sh.appendRow(CITY_KOPF); }
+    if (ph === "fertig") c.name = String(d.name || "").replace(/[<>]/g, "").trim().slice(0, 20);
+    if (ph === "" && d.clear) c.name = "";
+    c.phase = ph; setCity(c);
+  }
+  return teacherData(p);
 }

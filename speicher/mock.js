@@ -22,5 +22,6 @@ if(process.env.SEED){const er=ss.getSheetByName("Ergebnisse");const D=k=>new Dat
 http.createServer((req,res)=>{let b="";req.on("data",c=>b+=c);req.on("end",()=>{
  res.setHeader("Access-Control-Allow-Origin","*");
  if(req.method==="POST"){const o=ctx.doPost({postData:{contents:b}});res.end(o.t)}
- else if(req.url==="/dump"){res.end(JSON.stringify({sp:sp.d.slice(0,4),er:ss.getSheetByName("Ergebnisse").d,ub:ss.getSheetByName("Übersicht").d.slice(0,4)},null,1))}
+ else if(req.url==="/pin30"){res.end(JSON.stringify(sp.d.find(r=>String(r[0])==="30")[1]))}
+ else if(req.url==="/dump"){res.end(JSON.stringify({st:(ss.getSheetByName("Statistik")||{d:[]}).d,sn:(ss.getSheetByName("Stadtname")||{d:[]}).d,sp:sp.d.slice(0,4),er:ss.getSheetByName("Ergebnisse").d,ub:ss.getSheetByName("Übersicht").d.slice(0,4)},null,1))}
  else res.end(ctx.doGet().t)})}).listen(8787,()=>console.log("up"));

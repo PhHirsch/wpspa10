@@ -107,6 +107,15 @@
   }
 
   /* ----- Haare ----- */
+  /* Kopftuch: verdeckt die Haare, Farbe steckt im Teil selbst */
+  function scarfShapes(c) {
+    const d = dk(c, .22), l = lt(c, .22);
+    return {
+      back: `<path d="M-40 -12 C-46 -73 46 -73 40 -12 C42 16 50 40 54 60 C30 74 -30 74 -54 60 C-50 40 -42 16 -40 -12 Z" fill="${d}"/>`,
+      front: `<path fill-rule="evenodd" d="M-40 -8 C-46 -77 46 -77 40 -8 C41 14 38 30 30 42 C42 48 50 56 52 66 C28 82 -28 82 -52 66 C-50 56 -42 48 -30 42 C-38 30 -41 14 -40 -8 Z M-29 -8 C-31 -34 -18 -43 0 -43 C18 -43 31 -34 29 -8 C28 12 20 28 9 35 C4 38 -4 38 -9 35 C-20 28 -28 12 -29 -8 Z" fill="${c}"/>` +
+        `<path d="M-24 40 C-8 54 16 54 40 48 M-34 50 C-12 64 18 64 44 57 M-33 -20 C-28 -46 -12 -52 2 -52" stroke="${d}" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/><path d="M10 -53 C22 -50 30 -41 33 -27" stroke="${l}" stroke-width="2.4" fill="none" opacity=".7" stroke-linecap="round"/>`
+    };
+  }
   function hairShapes(style, F, hd, hl) {
     const strands = d => `<path d="${d}" stroke="${hd}" stroke-width="1" opacity=".45" fill="none"/>`;
     const back = {
@@ -377,9 +386,9 @@
     const fancy = !!hcIt.fx;
     const hd = fancy ? dk(hc, .45) : dk(hc, .4), hl = fancy ? "#ffffff" : lt(hc, .35);
     const style = it("hairstyle").kind;
-    const hair = hairShapes(style, `fill="url(#${id}h)"`, hd, hl);
+    const hair = style === "scarf" ? scarfShapes(it("hairstyle").color) : hairShapes(style, `fill="url(#${id}h)"`, hd, hl);
     let glowBack = "", glowFront = "";
-    if (hcIt.fx === "neon") {
+    if (hcIt.fx === "neon" && style !== "scarf") {
       const g = hairShapes(style, `fill="#3ff0ff"`, "#3ff0ff", "#3ff0ff");
       const wrap = x => `<g filter="url(#${id}glow)" opacity=".8">${x}${anim("opacity", ".35;.9;.35", 1.8)}</g>`;
       glowBack = wrap(g.back); glowFront = wrap(g.front);
@@ -389,7 +398,7 @@
     let s = `<defs>${defs}</defs>` + background(it("bg"), id) + auraSVG(it("aura"), id);
     s += H(glowBack + hair.back);
     s += topSVG(Object.assign({}, it("top"), { num: e.num }), id, sk) + chestJewel(it("jewellery"));
-    s += H(face(sk, it("eyes"), e.lashes === "lash-on", browC, id) + facePaint(it("face"), sk) + jewellery(it("jewellery")) + glowFront + hair.front + hairExtras(hcIt, style) + glassesSVG(it("glasses"), id) + hatSVG(it("hat"), id));
+    s += H(face(sk, it("eyes"), e.lashes === "lash-on", browC, id) + facePaint(it("face"), sk) + jewellery(it("jewellery")) + glowFront + hair.front + (style === "scarf" ? "" : hairExtras(hcIt, style)) + glassesSVG(it("glasses"), id) + hatSVG(it("hat"), id));
     s += extraSVG(it("extra"));
     return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto">${s}</svg>`;
   }

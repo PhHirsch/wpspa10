@@ -145,6 +145,54 @@
 "kind": "braids"
 },
 {
+"id": "hs-scarf-blue",
+"slot": "hairstyle",
+"name": "Pañuelo azul",
+"price": 0,
+"kind": "scarf",
+"color": "#3a6fc0"
+},
+{
+"id": "hs-scarf-black",
+"slot": "hairstyle",
+"name": "Pañuelo negro",
+"price": 0,
+"kind": "scarf",
+"color": "#2a2730"
+},
+{
+"id": "hs-scarf-cream",
+"slot": "hairstyle",
+"name": "Pañuelo crema",
+"price": 0,
+"kind": "scarf",
+"color": "#eadfcb"
+},
+{
+"id": "hs-scarf-rose",
+"slot": "hairstyle",
+"name": "Pañuelo rosa",
+"price": 0,
+"kind": "scarf",
+"color": "#d88aa4"
+},
+{
+"id": "hs-scarf-green",
+"slot": "hairstyle",
+"name": "Pañuelo verde",
+"price": 0,
+"kind": "scarf",
+"color": "#3f8f78"
+},
+{
+"id": "hs-scarf-wine",
+"slot": "hairstyle",
+"name": "Pañuelo burdeos",
+"price": 0,
+"kind": "scarf",
+"color": "#8a2f45"
+},
+{
 "id": "hc-black",
 "slot": "haircolor",
 "name": "Negro",

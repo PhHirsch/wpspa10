@@ -1,9 +1,12 @@
 /* Español WP 10 – gemeinsamer Spielmotor für Story-Spiele (aus efspa0; noType: Auswahl bleibt im Modo difícil)
-   Jedes Spiel ruft JUEGO.start({...}) auf. Aufgabentypen: choice, type, order, error.
+   Jedes Spiel ruft JUEGO.start({...}) auf. Aufgabentypen: fixtext, gap, copy, choice, type, order, error.
    Konventionen wie english8: Spielstand in sessionStorage, Resume-Frage, nur weiter bei richtig,
    falsche Aufgaben kommen später wieder, am Ende E8.reportInto mit total. */
 (function () {
   const CSS = `
+  .hstep{margin:2px 0 8px} .copyw{text-align:center;background:var(--input);border:2px solid var(--accent);border-radius:14px;padding:18px 10px;margin:12px 0} .copyw .cw{font-size:34px;font-weight:800;letter-spacing:.03em} .copyw .hid{letter-spacing:.15em;color:var(--muted)}
+  .ftx{line-height:2.1} .ftx .word{border-color:transparent;background:transparent;padding:1px 2px;margin:0;border-bottom:2px dotted var(--line)} .ftx .word.picked{border:2px solid var(--accent);background:var(--bubble)} .ftx .word.fixed{border:2px solid var(--ok)}
+  .gapl span{margin:0 1px} .slot{font-size:17px;min-width:32px;height:38px;border-radius:9px;border:2px dashed var(--accent);background:var(--input);color:var(--accent);cursor:pointer;margin:0 3px;padding:0 6px;font-weight:800} .slot2{margin-top:8px} .slot.ok,.slot2.ok{border:2px solid var(--ok);color:var(--ok)} .slot.no,.slot2.no{border:2px solid var(--bad);color:var(--bad);animation:shake .35s}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;min-height:100vh;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;font-size:18px;line-height:1.45;padding-bottom:40px}
   main{max-width:880px;margin:0 auto;padding:10px 14px}
@@ -99,7 +102,7 @@
   const noAcc = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC");
   const asList = a => Array.isArray(a) ? a : [a];
   const cap = (q, w) => /^\s*¿?___/.test(q) ? w.charAt(0).toUpperCase() + w.slice(1) : w;
-  const solText = t => t.show || (t.q ? (t.q.indexOf("___") >= 0 ? t.q.replace(/___/g, "<b>" + cap(t.q, asList(t.a)[0]) + "</b>") : t.q + " → <b>" + asList(t.a)[0] + "</b>") : asList(t.a)[0]);
+  const solText = t => t.show || xsol(t) || (t.q ? (t.q.indexOf("___") >= 0 ? t.q.replace(/___/g, "<b>" + cap(t.q, asList(t.a)[0]) + "</b>") : t.q + " → <b>" + asList(t.a)[0] + "</b>") : asList(t.a)[0]);
 
   let G = null, S = null, LOCK = false, TMR = null;
   const ALL = () => G.stages.flatMap((st, si) => st.tasks.map((t, ti) => si + "-" + ti));
@@ -110,7 +113,7 @@
   const LKEY = () => G.key + "@" + me(), MAXDAYS = 21;
   const meta = () => ({ title: G.title.replace(/<[^>]+>/g, ""), icon: G.icon, url: location.pathname.split("/").pop() + location.search, stage: S.stage, stages: G.stages.length, solved: S.solved, total: S.total });
   function save() {
-    if (!S) return; S.saved = Date.now(); if (!S.done) S.m = meta(); else delete S.m;
+    if (!S) return; S.saved = Date.now(); if (me() && E8.trackOpen) E8.trackOpen(G.id, S.done ? null : statPack()); if (!S.done) S.m = meta(); else delete S.m;
     try { if (me()) localStorage.setItem(LKEY(), JSON.stringify(S)); else sessionStorage.setItem(G.key, JSON.stringify(S)); } catch (e) { }
   }
   function parse(t) { try { const x = JSON.parse(t); return x && x.v === 1 && x.total === ALL().length && (!x.saved || Date.now() - x.saved < MAXDAYS * 864e5) ? x : null; } catch (e) { return null; } }
@@ -213,8 +216,9 @@
     clearInterval(TMR);
     if (G.hard) { const lim = (t.t === "choice" ? 25 : t.t === "type" ? 40 : 60) * 1000, t0 = Date.now();
       TMR = setInterval(() => { const f = 1 - (Date.now() - t0) / lim; if ($("tmr")) $("tmr").style.transform = `scaleX(${Math.max(0, f)})`; if (f <= 0) { clearInterval(TMR); if (!LOCK) wrong(t, id, "⏱️ ¡Se acabó el tiempo! – Zeit abgelaufen."); } }, 100); }
-    ({ choice: rChoice, type: rType, order: rOrder, error: rError, sort: rSort })[t.t](t, id);
-    if ($("pbtn")) $("pbtn").onclick = () => { $("pbox").style.display = "block"; $("pbtn").style.display = "none"; };
+    T0 = Date.now(); HELPED = 0; HFN = null; stat0();
+    ({ choice: rChoice, type: rType, order: rOrder, error: rError, sort: rSort, fixtext: rFixtext, gap: rGap, copy: rCopy })[t.t](t, id);
+    if (t.t !== "copy") wireHelp(t, id);
   }
   function head(t) {
     let h = "";
@@ -224,7 +228,7 @@
     if (t.who) h += `<div class="who"><div class="face${t.who.av ? " av" : ""}">${t.who.av ? E8.myAvatar() : t.who.face}</div><div><b class="n">${t.who.name}</b>${t.say || ""}${t.sayDe ? `<div class="de">${t.sayDe}</div>` : ""}${inBubble ? q : ""}</div></div>`;
     else if (t.say) h += `<div class="rule">${t.say}${t.sayDe ? `<div class="de">${t.sayDe}</div>` : ""}</div>`;
     if (!inBubble) h += q;
-    if (t.pista) h += `<div style="margin-top:8px"><button class="tbtn" id="pbtn">💡 Pista – Tipp</button><div id="pbox" class="rule" style="display:none;margin-top:6px">${t.pista}</div></div>`;
+    if (!G.hard && !G.noHelp) h += `<div style="margin-top:8px"><button class="tbtn" id="hbtn"></button><div id="hbox" class="rule" style="display:none;margin-top:6px"></div></div>`;
     return h;
   }
 
@@ -262,7 +266,9 @@
   function right(t, id, msg) {
     if (LOCK) return; LOCK = true;
     clearInterval(TMR);
-    S.queue.shift(); if (S.queue.indexOf(id) < 0) S.solved++;
+    statAns(id, true, t); S.queue.shift();
+    if (HELPED === 2 && S.queue.length && !(S.re = S.re || {})[id]) { S.re[id] = 1; S.queue.splice(Math.min(3, S.queue.length), 0, id); }
+    if (S.queue.indexOf(id) < 0) S.solved++;
     S.combo = (S.combo || 0) + 1; S.bestCombo = Math.max(S.bestCombo || 0, S.combo); juice(S.combo); react(true, S.combo);
     if (G.onSolve) G.onSolve(S, t);
     $("fb").className = "fb good";
@@ -273,6 +279,7 @@
     if (LOCK) return; LOCK = true;
     clearInterval(TMR);
     const lost = S.combo || 0; S.combo = 0; if ($("cbar")) $("cbar").textContent = lost >= 3 ? "💨 combo ×" + lost + " perdido" : "";
+    statAns(id, false, t);
     S.mistakes++; if (S.wrong.indexOf(id) < 0) S.wrong.push(id); if ($("errc")) $("errc").textContent = S.mistakes; react(false);
     S.queue.shift(); S.queue.splice(Math.min(3, S.queue.length), 0, id);
     save();
@@ -291,10 +298,146 @@
     else { $("nextrow").innerHTML = `<button class="btn primary" id="nx">Siguiente →</button>`; $("nx").onclick = render; }
   }
 
+  /* ---------- Gestufte Hilfe: 1 = Regel (gratis), 2 = halbe Lösung, 3 = Lösung (Aufgabe kommt später nochmal).
+     Jede Hilfe ab Stufe 2 kostet beim ersten Mal 1 Münze; die Krone gibt es nur ohne. Im Hard mode keine Hilfe. ---------- */
+  const HL = { btn: "Ayuda – Hilfe", check: "Comprobar", slot: "hueco",
+    cost: "Las ayudas 2 y 3 cuestan 1 moneda cada una. Con muchas ayudas hay menos estrellas y no hay 👑. – Hilfe 2 und 3 kosten je 1 Münze. Mit vielen Hilfen gibt es weniger Sterne und keine Krone.", free: "Con muchas ayudas hay menos estrellas y no hay 👑. – Mit Hilfe 2 und 3 gibt es keine Krone, mit vielen Hilfen weniger Sterne.",
+    again: "Esta tarea vuelve más tarde. ¡Entonces la haces sin ayuda! – Die Aufgabe kommt später nochmal.",
+    two: "Solo quedan dos respuestas. – Jetzt bleiben nur noch zwei Möglichkeiten.", mark: "La respuesta está marcada en amarillo. – Die Lösung ist gelb markiert.",
+    first: "Empieza así: – So fängt es an:", sol: "La respuesta: – Die Lösung:", half: "La primera mitad ya está bien. ¡Termina la frase! – Die erste Hälfte steht. Mach den Satz fertig!", all: "Así es correcto. Lee la frase y toca «Comprobar». – So ist es richtig. Lies den Satz und prüfe ihn.",
+    sort2: "La mitad de las palabras ya está en su caja. – Die Hälfte ist schon einsortiert.", sort3: b => `Solo queda una palabra. Va en: <b>${b}</b> – Nur noch ein Wort.`,
+    err2: "El error es una de las dos palabras claras. – Der Fehler ist eins der zwei hellen Wörter.", err3: f => `El error está marcado. Lo correcto es: <b>${f}</b> – Der Fehler ist markiert.`,
+    marked: (a, n) => `Marcadas: ${a} de ${n} – Markiert: ${a} von ${n}`, fixok: "¡Has encontrado todos los errores! 🎉",
+    fixmiss: (h, n, b) => `${h} de ${n} errores encontrados.${b ? ` ${b > 1 ? b + " palabras marcadas están" : "1 palabra marcada está"} bien: quita la marca.` : ""} <span class="hint">${h} von ${n} Fehlern gefunden.${b ? ` ${b} markierte${b > 1 ? " Wörter sind" : "s Wort ist"} richtig – Markierung wieder wegnehmen.` : ""}</span>`,
+    fix2: "He quitado las marcas incorrectas y he marcado un error más. – Falsche Markierungen sind weg, ein weiterer Fehler ist markiert.",
+    gapq: w => `¿Dónde va <b>${w}</b>? Toca el hueco. <span class="de" style="font-weight:400">– Wo gehört „${w}“ hin? Tippe die Lücke an.</span>`,
+    copy1: 'Mira bien la palabra. <span class="de" style="font-weight:400">– Schau dir das Wort genau an.</span>', copy2: 'Escríbela de memoria. <span class="de" style="font-weight:400">– Schreib es aus dem Kopf.</span>', cover: "Tapar y escribir – Verdecken und schreiben", you: "Tú:", look: "Mira:",
+    gen: { choice: "Lee la frase entera con cada respuesta. – Lies den ganzen Satz einmal mit jeder Antwort.", type: "Lee otra vez la frase. ¿Quién hace algo? ¿Singular o plural? – Lies den Satz nochmal: Wer? Einzahl oder Mehrzahl?", error: "Lee palabra por palabra. Mira primero los verbos y las terminaciones. – Lies Wort für Wort. Prüfe zuerst Verben und Endungen.", sort: "Empieza con las palabras fáciles. – Fang mit den leichten Wörtern an.", fixtext: "Lee frase por frase. Mira cada verbo y cada adjetivo. – Geh Satz für Satz durch und prüfe jedes Verb und jedes Adjektiv.", gap: "Lee la frase y para en cada hueco. – Lies den Satz und halte an jeder Lücke kurz an.", copy: "Piensa en la palabra: ¿cómo empieza? ¿Tiene acento? – Stell dir das Wort vor: Wie fängt es an? Hat es einen Akzent?", x: "Lee otra vez la tarea. – Lies die Aufgabe nochmal in Ruhe." } };
+  let T0 = 0, HELPED = 0, HFN = null;
+  function xsol(t) {
+    if (t.t === "copy") return `<b>${t.w}</b> – ${t.de}`;
+    if (t.t === "gap") return t.a[0] < 0 ? t.s : gapText(t, t.a[0]);
+    if (t.t === "fixtext") return fixParse(t).filter(x => x.fix).map(x => `${x.w} → <b>${x.fix}</b>`).join(" · ");
+    return null;
+  }
+  const plain = h => String(h).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  function stat0() { if (!S.st) S.st = { n: 0, f: 0, v: 0, fw: 0, w: [], seen: {} }; S.h = S.h || 0; S.act = S.act || 0; return S.st; }
+  /* Für Profilkarte und Lehrkraft-Ansicht: 1. Versuch richtig? Sehr schnell falsch (geraten)? */
+  function statAns(id, ok, t, what) {
+    const st = stat0(), dt = Date.now() - T0; S.act += Math.min(dt, 120000);
+    if (!st.seen[id]) { st.seen[id] = 1; st.n++; if (ok && !HELPED) st.f++; }
+    if (!ok) { st.v++; if (dt < 1800) st.fw++; const w = plain(what || solText(t)).slice(0, 90); if (w && st.w.length < 12 && st.w.indexOf(w) < 0) st.w.push(w); }
+    T0 = Date.now();
+  }
+  function statPack() { const st = S && S.st; return st && st.n ? { id: S.start, n: st.n, f: st.f, v: st.v, fw: st.fw, h: S.h || 0, s: Math.round((S.act || 0) / 1000), w: st.w } : null; }
+  function slip(t, id, what) { statAns(id, false, t, what); S.mistakes++; if (S.wrong.indexOf(id) < 0) S.wrong.push(id); if ($("errc")) $("errc").textContent = S.mistakes; save(); }
+  function wireHelp(t, id) {
+    const b = $("hbtn"); if (!b) return;
+    const se = E8.getSession(), st = se && se.state, pays = !!(st && st.acc && !(st.stars || {})[G.id]);
+    const steps = [() => t.pista || G.rules || HL.gen[t.t] || HL.gen.x]; let sol = -1;
+    if (HFN && HFN[2]) steps.push(HFN[2]);
+    if (HFN && HFN[3]) { sol = steps.length; steps.push(HFN[3]); }
+    let lv = 0;
+    const lab = () => { if (lv >= steps.length) b.style.display = "none"; else b.innerHTML = `💡 ${HL.btn} ${lv + 1}/${steps.length}${lv && pays ? " · −1 🪙" : ""}`; };
+    lab();
+    b.onclick = () => {
+      if (LOCK || lv >= steps.length) return;
+      const k = lv++; if (k) { stat0(); S.h++; HELPED = k === sol ? 2 : Math.max(HELPED, 1); }
+      const txt = steps[k](); $("hbox").style.display = "block";
+      $("hbox").insertAdjacentHTML("beforeend", `<div class="hstep">${txt}${k === sol ? `<div class="small">${HL.again}</div>` : ""}</div>`);
+      if (k === 0 && steps.length > 1) $("hbox").insertAdjacentHTML("beforeend", `<div class="small" id="hnote">${pays ? HL.cost : HL.free}</div>`); else if ($("hnote")) $("hnote").remove();
+      lab(); save();
+    };
+  }
+  /* erste Buchstaben: "la parada" → "l _   p _ _ _ _ _" */
+  const skel = a => String(a).split(" ").map(w => { const c = [...w], i = c.findIndex(x => /[\p{L}\d]/u.test(x)); return c.map((x, k) => k <= i || !/[\p{L}\d]/u.test(x) ? x : "_").join(" "); }).join(" &nbsp; ");
+  /* richtige Reihenfolge der Wortkarten finden */
+  function orderIdx(words, A) {
+    const W = words.map(w => norm(w).split(" ").filter(Boolean));
+    for (const a of A) { const T = norm(a).split(" ").filter(Boolean), used = [], res = []; let n = 0;
+      const go = p => { if (res.length === W.length) return p === T.length; if (++n > 20000) return false;
+        for (let i = 0; i < W.length; i++) { if (used[i] || !W[i].every((x, k) => T[p + k] === x)) continue; used[i] = 1; res.push(i); if (go(p + W[i].length)) return true; used[i] = 0; res.pop(); } return false; };
+      if (go(0)) return res; }
+    return null;
+  }
+
+  /* ---------- Neue Aufgabentypen ----------
+     fixtext: { text: "Yesterday we {goed|went|Erklärung} home." }  alle falschen Stellen antippen
+     gap:     { w: "not", s: "They are sleeping.", a: [2] }  Lücke antippen, in die w gehört (Index = vor dem n-ten Wort); a: [-1] + none: "…" = gehört nirgends hin
+     copy:    { w: "la parada", de: "die Haltestelle" }  ansehen, verdecken, schreiben */
+  function fixParse(t) {
+    const out = []; let pre = "";
+    String(t.text).split(/(\{[^}]*\})/).forEach(p => {
+      if (!p) return;
+      if (p[0] === "{") { const x = p.slice(1, -1).split("|"); out.push({ pre: pre, w: x[0], fix: x[1], why: x[2] || "", post: "" }); pre = ""; return; }
+      const glue = p.match(/^[^\s]+/); let r = p;
+      if (glue && out.length && out[out.length - 1].fix) { out[out.length - 1].post = glue[0]; r = p.slice(glue[0].length); }
+      const tail = r.match(/(?:^|\s)([“"«¿¡(]+)$/); if (tail) { pre = tail[1]; r = r.slice(0, r.length - tail[1].length); }
+      r.split(/(\s+)/).forEach(w => { if (/\n/.test(w)) out.push({ br: 1 }); else if (w.trim()) { const m = w.match(/^([^\p{L}\d]*)(.*?)([^\p{L}\d]*)$/u); out.push({ pre: m[1], w: m[2], post: m[3] }); } });
+    });
+    return out;
+  }
+  function rFixtext(t, id) {
+    const tk = fixParse(t), N = tk.filter(x => x.fix).length, sel = new Set(); let seen = false;
+    $("task").innerHTML = head(t) + `<div class="words ftx" id="ftx">${tk.map((x, i) => x.br ? "<br>" : `${x.pre || ""}<span class="${x.w ? "word" : ""}" data-i="${i}">${x.w}</span>${x.post}`).join(" ")}</div><div class="row"><span class="small" id="fcnt"></span><button class="btn primary" id="chk">✔ ${HL.check}</button></div>`;
+    const el = i => document.querySelector(`#ftx [data-i="${i}"]`);
+    const draw = () => { document.querySelectorAll("#ftx .word").forEach(w => w.classList.toggle("picked", sel.has(+w.dataset.i))); $("fcnt").textContent = HL.marked(sel.size, N); };
+    document.querySelectorAll("#ftx .word").forEach(w => w.onclick = () => { if (LOCK) return; const i = +w.dataset.i; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); });
+    draw();
+    HFN = {
+      2: () => { [...sel].forEach(i => { if (!tk[i].fix) sel.delete(i); }); const m = tk.findIndex((x, i) => x.fix && !sel.has(i)); if (m >= 0) sel.add(m); draw(); return HL.fix2; },
+      3: () => { tk.forEach((x, i) => { if (x.fix) el(i).style.boxShadow = "0 0 0 3px #ffc83d"; }); return HL.mark; } };
+    $("chk").onclick = () => {
+      if (LOCK) return;
+      const bad = [...sel].filter(i => !tk[i].fix), hit = sel.size - bad.length;
+      if (!bad.length && hit === N) {
+        tk.forEach((x, i) => { if (x.fix) { el(i).textContent = x.fix; el(i).classList.remove("picked"); el(i).classList.add("fixed"); } });
+        t.after = `<ul style="text-align:left;margin:6px 0">${tk.filter(x => x.fix).map(x => `<li><s>${x.w}</s> → <b>${x.fix}</b>${x.why ? ` <span class="de" style="display:inline">– ${x.why}</span>` : ""}</li>`).join("")}</ul>`;
+        return right(t, id, HL.fixok);
+      }
+      const miss = tk.find((x, i) => x.fix && !sel.has(i)); S.combo = 0; react(false);
+      slip(t, id, miss ? miss.w + " → " + miss.fix : tk[bad[0]].w + " ✔"); if ($("cbar")) $("cbar").textContent = "";
+      $("fb").className = "fb bad"; $("fb").innerHTML = "✘ " + HL.fixmiss(hit, N, bad.length);
+    };
+  }
+  const gapText = (t, i) => { const W = t.s.split(" "), w = `<b>${t.w}</b>`; if (/^[,.;:]$/.test(t.w)) return W.map((x, k) => k === i - 1 ? x + w : x).join(" "); W.splice(i, 0, w); return W.join(" "); };
+  function rGap(t, id) {
+    const W = t.s.split(" "), sl = i => `<button class="slot" data-i="${i}" aria-label="${HL.slot}">＋</button>`, com = /^[,.;:]$/.test(t.w);
+    $("task").innerHTML = head(Object.assign({ task: HL.gapq(t.w) }, t)) + `<div class="words gapl">${com ? "" : sl(0)}${W.map((x, k) => `<span>${x}</span>${com && k === W.length - 1 ? "" : sl(k + 1)}`).join("")}</div>${t.none ? `<button class="btn slot2" data-i="-1">${t.none}</button>` : ""}`;
+    const B = [...document.querySelectorAll("#task [data-i]")], ok = b => t.a.indexOf(+b.dataset.i) >= 0;
+    B.forEach(b => b.onclick = () => { if (LOCK) return; if (ok(b)) { if (+b.dataset.i >= 0) { b.textContent = t.w; } b.classList.add("ok"); right(t, id); } else { b.classList.add("no"); B.filter(ok).forEach(x => x.classList.add("ok")); wrong(t, id); } });
+    HFN = {
+      2: () => { const keep = [B.find(ok), shuffle(B.filter(b => !ok(b)))[0]]; B.forEach(b => { if (keep.indexOf(b) < 0) { b.disabled = true; b.style.opacity = .15; } }); return HL.two; },
+      3: () => { B.filter(ok).forEach(b => b.style.boxShadow = "0 0 0 3px #ffc83d"); return HL.mark; } };
+  }
+  function rCopy(t, id) {
+    let look = true;
+    const clean = s => norm(s).replace(/[()\/]/g, " ").replace(/\s+/g, " ").trim(), A = [clean(t.w), clean(t.w.replace(/\([^)]*\)/g, ""))];
+    const draw = () => {
+      $("task").innerHTML = look
+        ? head(Object.assign({ task: HL.copy1 }, t)) + `<div class="copyw"><div class="cw">${t.w}</div><div class="de">${t.de}</div></div><div class="row c"><button class="btn primary" id="cov">🙈 ${HL.cover}</button></div>`
+        : head(Object.assign({ task: HL.copy2 }, t)) + `<div class="copyw"><div class="cw hid">${"•".repeat(Math.min(14, t.w.length))}</div><div class="de" style="font-size:22px">${t.de}</div></div><div class="row"><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…"><button class="btn primary" id="chk">✔</button></div>${typeof accBar === "function" ? accBar() : ""}`;
+      if (look) { if ($("hbtn")) $("hbtn").style.display = "none"; $("cov").onclick = () => { look = false; T0 = Date.now(); draw(); }; return; }
+      const inp = $("ty"); if (typeof wireAcc === "function") wireAcc(inp); inp.focus();
+      HFN = { 2: [...t.w].length > 3 ? () => HL.first + ` <b style="font-size:22px">${skel(t.w)}</b>` : null, 3: () => HL.sol + ` <b style="font-size:22px">${t.w}</b>` };
+      if (!t.pista) t.pista = HL.gen.copy; wireHelp(t, id);
+      const go = () => { if (LOCK || !inp.value.trim()) return; const g = clean(inp.value);
+        if (A.indexOf(g) >= 0) { inp.disabled = true; if (HELPED < 2) (S.fixedWords = S.fixedWords || []).indexOf(t.w) < 0 && (S.wrongWords || []).indexOf(t.w) < 0 && S.fixedWords.push(t.w); return right(t, id); }
+        S.wrongWords = S.wrongWords || []; if (S.wrongWords.indexOf(t.w) < 0) S.wrongWords.push(t.w); if (S.fixedWords) S.fixedWords = S.fixedWords.filter(x => x !== t.w);
+        const c = [...inp.value.trim()], m = [...t.w]; let k = 0; while (k < m.length && c[k] && c[k].toLowerCase() === m[k].toLowerCase()) k++;
+        wrong(t, id, `${HL.you} <s>${esc(inp.value.trim())}</s> · ${HL.look} <b>${m.slice(0, k).join("")}<span style="color:var(--bad);text-decoration:underline">${m.slice(k, k + 2).join("")}</span>${m.slice(k + 2).join("")}</b>`); };
+      $("chk").onclick = go; inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    };
+    draw();
+  }
+
   /* ---------- Aufgabentypen ---------- */
   function rChoice(t, id) {
     const opts = t.keep ? t.opts.slice() : shuffle(t.opts);
     $("task").innerHTML = head(t) + `<div class="opts">${opts.map(o => `<button class="btn" data-o="${esc(o)}">${o}</button>`).join("")}</div>`;
+    { const B = [...document.querySelectorAll(".opts .btn")], ok = b => asList(t.a).indexOf(b.dataset.o) >= 0;
+      HFN = { 2: B.length > 2 ? () => { const keep = [B.find(ok), shuffle(B.filter(b => !ok(b)))[0]]; B.forEach(b => { if (keep.indexOf(b) < 0) { b.disabled = true; b.style.opacity = .2; } }); return HL.two; } : null,
+        3: () => { B.filter(ok).forEach(b => b.style.boxShadow = "0 0 0 3px #ffc83d"); return HL.mark; } }; }
     document.querySelectorAll(".opts .btn").forEach(b => b.onclick = () => {
       if (LOCK) return;
       const o = b.dataset.o, ok = asList(t.a).indexOf(o) >= 0;
@@ -310,6 +453,7 @@
   function rType(t, id) {
     $("task").innerHTML = head(t) + `<div class="row" style="margin-top:10px"><input class="ty" id="ty" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${t.ph || "…"}"><button class="btn primary" id="chk">✔</button></div>${accBar()}`;
     const inp = $("ty"); wireAcc(inp); inp.focus();
+    { const a0 = String(asList(t.a)[0]); HFN = { 2: a0.length > 2 ? () => HL.first + ` <b style="font-size:20px">${skel(a0)}</b>` : null, 3: () => HL.sol + ` <b>${a0}</b>` }; }
     const go = () => {
       if (LOCK || !inp.value.trim()) return;
       const g = norm(inp.value), A = asList(t.a).map(norm);
@@ -332,6 +476,8 @@
       $("pool").querySelectorAll(".chip").forEach(b => b.onclick = () => { if (LOCK) return; const x = pool[+b.dataset.p]; x.used = true; line.push(x); draw(); });
     };
     draw();
+    { const ix = orderIdx(pool.map(x => x.w), asList(t.a)), put = n => { line.length = 0; pool.forEach(x => x.used = false); ix.slice(0, n).forEach(k => { pool[k].used = true; line.push(pool[k]); }); draw(); };
+      HFN = ix ? { 2: () => { put(Math.ceil(ix.length / 2)); return HL.half; }, 3: () => { put(ix.length); return HL.all; } } : { 3: () => HL.sol + " " + solText(t) }; }
     $("clr").onclick = () => { if (LOCK) return; line.length = 0; pool.forEach(x => x.used = false); draw(); };
     $("chk").onclick = () => {
       if (LOCK) return;
@@ -343,6 +489,9 @@
   }
   function rError(t, id) {
     $("task").innerHTML = head(t) + `<div class="words">${t.words.map((w, i) => `<span class="word" data-i="${i}">${w}</span>`).join(" ")}</div><div id="fix"></div>`;
+    { const W = [...document.querySelectorAll(".word")];
+      HFN = { 2: W.length > 3 ? () => { const o = shuffle(W.filter((w, k) => k !== t.bad))[0]; W.forEach((w, k) => { if (k !== t.bad && w !== o) w.style.opacity = .3; }); return HL.err2; } : null,
+        3: () => { W[t.bad].style.boxShadow = "0 0 0 3px #ffc83d"; return HL.err3(t.fix); } }; }
     let missed = false;
     document.querySelectorAll(".word").forEach(w => w.onclick = () => {
       if (LOCK || $("fix").innerHTML) return;
@@ -372,11 +521,13 @@
         if (x.b === j) { placed[j].push(x.w); left.splice(sel, 1); sel = null; $("fb").textContent = ""; draw(); if (!left.length) { if (miss) { $("fb").className = "fb good"; } right(t, id, miss ? "¡Todo ordenado! ✔ (con errores)" : null); } }
         else {
           bt.classList.add("wrong"); setTimeout(() => bt.classList.remove("wrong"), 400);
-          S.mistakes++; miss = true; if (S.wrong.indexOf(id) < 0) S.wrong.push(id); if ($("errc")) $("errc").textContent = S.mistakes; save();
+          miss = true; slip(t, id, x.w + " → " + t.buckets[x.b]);
           $("fb").className = "fb bad"; $("fb").innerHTML = "✘ " + ((t.why && t.why[x.b]) || "Esta caja no es correcta. – Falsche Kiste. Schau auf Geschlecht und Zahl!");
         }
       });
     };
+    const put = n => { while (left.length > n) { const x = left.pop(); placed[x.b].push(x.w); } sel = null; draw(); };
+    HFN = { 2: t.items.length > 3 ? () => { put(Math.max(1, Math.floor(left.length / 2))); return HL.sort2; } : null, 3: () => { put(1); return HL.sort3(t.buckets[left[0].b]); } };
     draw();
   }
 
@@ -392,7 +543,7 @@
     wire();
     E8.reportInto("coinbox", G.id, S, save);
     if (serverSave()) E8.call("delsave", { key: G.key });
-    $("again").onclick = () => { reset(); intro(); };
+    $("again").onclick = () => { reset(); if (G.onAgain) return G.onAgain(); intro(); };
     if ($("hard")) $("hard").onclick = () => { location.href = location.pathname + "?modo=dificil"; };
     if (S.mistakes === 0) confetti(60);
   }
