@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Sala de juegos · Los Juegos del Ciervo</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--z:#c4492d;--c:#fff6e4;--t:#2b1a2e;--b:#1f5fae;--s:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b0f33;color:var(--t);font:600 16px/1.4 Inter,system-ui,-apple-system,sans-serif}
+button,a.alt,a.lobby{font:800 16px/1.15 Inter,system-ui,sans-serif;color:var(--t);border:0;cursor:pointer;min-height:44px;padding:9px 16px;border-radius:12px;background:var(--c);text-decoration:none;display:inline-flex;align-items:center;gap:8px;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid var(--s);outline-offset:2px}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#top h1{font:400 clamp(26px,5vw,44px)/1 "Lilita One",Inter,sans-serif;color:#fff;margin:0;text-align:center;text-shadow:0 3px 0 #7a2a6a}
+.game #top{display:none}
+#ghud{position:fixed;left:12px;right:12px;top:12px;display:none;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start}
+.game #ghud{display:grid}
+#task{justify-self:center;text-align:center;background:var(--c);border-radius:16px;padding:9px 22px 11px;box-shadow:0 5px 0 rgba(43,26,46,.28)}
+#task b{display:block;font:400 clamp(24px,4.4vw,36px)/1.1 "Lilita One",Inter,sans-serif;color:var(--z)}
+#zeitb{height:8px;border-radius:4px;background:#ead9ba;margin-top:7px;overflow:hidden}#zeitb i{display:block;height:100%;background:var(--z)}
+#stand{background:var(--b);color:#fff;border-radius:12px;padding:11px 14px;font-weight:800;white-space:nowrap}
+#flash{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);width:max-content;max-width:92vw;border-radius:14px;padding:10px 20px;font-size:20px;font-weight:800;text-align:center;color:#fff;background:#2f7a5a;pointer-events:none;margin:0}#flash.bad{background:#a32d1c}
+.pad.game:not(.tor) #flash{left:auto;right:14px;transform:none;max-width:calc(100vw - 180px)}
+#goals button{position:fixed;left:0;top:0;font-size:clamp(15px,2.3vw,21px);padding:8px 14px;box-shadow:0 4px 0 rgba(43,26,46,.3);max-width:46vw;justify-content:center}
+#goals .cab{color:#fff;flex-direction:column;gap:3px;font:400 clamp(17px,3vw,26px)/1.05 "Lilita One",Inter,sans-serif;padding:12px 18px;border:3px solid #fff;max-width:31vw;text-align:center;white-space:nowrap}
+.st{color:var(--s);font-size:18px;letter-spacing:2px}
+#pad{position:fixed;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;background:rgba(255,246,228,.55);border:3px solid var(--c);touch-action:none;display:none}
+.pad.game #pad{display:block}.tor #pad{display:none!important}.pad:has(#menu:not([hidden])) #pad{display:none}
+#pad svg{position:absolute;inset:0;width:100%;height:100%}#knob{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:var(--z);box-shadow:0 4px 0 #7d2817}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:rgba(27,15,51,.72);padding:14px;overflow:auto}
+#box{background:var(--c);border-radius:22px;padding:22px 26px 24px;width:min(600px,100%)}
+#box h2{font:400 36px/1.05 "Lilita One",Inter,sans-serif;color:var(--z);margin:0 0 6px}#box h3{font-size:16px;margin:16px 0 7px}#box p{margin:0 0 6px}.big{font-size:19px;font-weight:800}.de{color:#6b5560;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.go{background:var(--z)!important;color:#fff!important;flex-direction:column;gap:2px!important;justify-content:center}.go small{font-size:13px;font-weight:600}.alt{background:#ead9ba!important}.chip{background:#f0dfbd}.chip[aria-pressed=true]{background:var(--b);color:#fff}
+#box ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}#box li{background:#f4e3c1;border-radius:9px;padding:6px 12px}
+.coin{background:#2b1a4a;color:#fff;border-radius:14px;padding:12px 14px;text-align:center;margin-top:10px}
+#load{position:fixed;inset:45% 16px auto;text-align:center;font:400 26px "Lilita One",sans-serif;color:#fff;margin:0}
+@media(max-width:620px){#ghud{grid-template-columns:1fr auto}#task{grid-row:2;grid-column:1/3;padding:8px 16px 9px}#quit{justify-self:start}#goals .cab{padding:9px 7px;font-size:15px}#box{padding:18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="hall">
+<canvas id="view" tabindex="0" aria-label="Sala de juegos"></canvas>
+<header id="top"><a class="lobby" href="index.html">← Lobby</a><h1>Sala de juegos</h1><span></span></header>
+<div id="ghud"><button id="quit">Salir</button><div id="task"><b id="gq"></b><span id="gs"></span><div id="zeitb" hidden><i></i></div></div><div id="stand"></div></div>
+<div id="goals"></div><p id="flash" hidden aria-live="polite"></p>
+<div id="pad" aria-label="Steuerkreuz"><svg viewBox="0 0 132 132" aria-hidden="true"><path d="M66 12l12 15H54zM66 120l12-15H54zM12 66l15-12v24zM120 66l-15-12v24z" fill="#2b1a2e" opacity=".55"/></svg><div id="knob"></div></div>
+<div id="menu" hidden><div id="box" role="dialog"></div></div>
+<p id="load">Abriendo la sala de juegos …</p>
+<script src="game.js?v=18"></script>
+<script src="vocab-u1.js?v=1"></script>
+<script src="vocab-u2.js?v=1"></script>
+<script src="vocab-u3.js?v=1"></script>
+<script src="vocab-u9.js?v=1"></script>
+<script src="arcade-data.js?v=1"></script>
+<script src="three.min.js"></script>
+<script src="arcade3d.js?v=1"></script>
+<script>
+(document.fonts ? Promise.race([Promise.all([document.fonts.load('400 40px "Lilita One"'), document.fonts.load('800 40px Inter')]), new Promise(r => setTimeout(r, 1500))]).catch(() => 0) : Promise.resolve()).then(() => window.startArcade(window.ARCADE_DATA));
+</script>
+</body>
+</html>

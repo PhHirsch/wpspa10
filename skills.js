@@ -1,8 +1,8 @@
 /* Skills der Profilkarte (card.html) und der Lehrkraft-Ansicht (lehrer.html). Neues Spiel? Hier seine id beim passenden Skill
    eintragen und Link + Name unter GAMES ergänzen. re = Muster für ids, die auch ohne Eintrag zählen. of = so viele Spiele geben den vollen Bonus. */
 window.SKILLS = [
-  {k:"VOC", s:"VOCAB.", n:"Vocabulario", de:"Vokabeln", ids:["daily"], re:/^(boss-|copy-|daily$|review$)/, of:8},
-  {k:"VERBOS", s:"VERBOS", n:"Verbos y reflexivos", de:"Verben und reflexive Verben", ids:["conjugador", "reflexivos"]},
+  {k:"VOC", s:"VOCAB.", n:"Vocabulario", de:"Vokabeln", ids:["daily", "arcade-pong"], re:/^(boss-|copy-|daily$|review$)/, of:8},
+  {k:"VERBOS", s:"VERBOS", n:"Verbos y reflexivos", de:"Verben und reflexive Verben", ids:["conjugador", "reflexivos", "arcade-snake", "arcade-tor"]},
   {k:"GUSTAR", s:"GUSTAR", n:"gustar · encantar", de:"gustar und encantar", ids:["gustar", "encantar"]},
   {k:"GERUNDIO", s:"GERUNDIO", n:"estar + gerundio", de:"Verlaufsform", ids:["gerundio"]},
   {k:"LO/LA", s:"LO/LA", n:"ir a · lo / la", de:"ir a und Objektpronomen", ids:["ir-a-lo"]},
@@ -11,6 +11,9 @@ window.SKILLS = [
   {k:"JEFES", s:"JEFES", n:"Jefes finales", de:"Endgegner", ids:["jefe-u1", "jefe-u2", "jefe-u3", "jefe-u9"]}
 ];
 window.GAMES = {
+  "arcade-snake": ["arcade.html?g=snake", "Verb-Snake"],
+  "arcade-pong": ["arcade.html?g=pong", "Vocabu-Pong"],
+  "arcade-tor": ["arcade.html?g=tor", "Penaltis"],
   "gerundio": ["en-directo.html", "¡En directo! La casa del finde"],
   "gustar": ["fiesta-pandilla.html", "La fiesta de la pandilla"],
   "reflexivos": ["dia-repite.html", "El día que se repite"],
