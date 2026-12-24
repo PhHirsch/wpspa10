@@ -10,6 +10,7 @@ add("g-weser", "ground", "Orilla del Weser", 150, kind="weser", color="#73b052")
 add("g-beach", "ground", "Playa", 200, kind="beach", color="#ecd79a")
 add("g-snow", "ground", "Nieve", 120, kind="snow", color="#f4f8fc", months=[12, 1, 2])
 add("g-autumn", "ground", "Hojas de otoño", 100, kind="autumn", color="#b8913f", months=[10, 11])
+add("g-garden", "ground", "Jardín con caminos", 120, kind="garden", color="#7fbf58")
 add("g-desert", "ground", "Desierto", 180, kind="desert", color="#e2bd78")
 add("g-moon", "ground", "Superficie lunar 🌙", 700, lvl=5, kind="moon", color="#b9bcc6")
 add("g-candy", "ground", "País de los caramelos 🍭", 800, lvl=6, kind="candy", color="#f7a8cf")
@@ -107,6 +108,7 @@ add("y-xmas", "yard", "Árbol de Navidad 🎄", 150, kind="xmas", months=[12, 1]
 add("y-snowman", "yard", "Muñeco de nieve ⛄", 100, kind="snowman", months=[12, 1, 2])
 add("y-pumpkins", "yard", "Calabazas 🎃", 100, kind="pumpkins", months=[10, 11])
 add("y-eggs", "yard", "Huevos de Pascua 🐣", 100, kind="eggs", months=[3, 4])
+add("y-scarecrow", "yard", "Espantapájaros", 120, kind="scarecrow")
 add("y-dino", "yard", "Estatua de dinosaurio 🦖", 700, lvl=6, kind="dino")
 add("y-ufo", "yard", "OVNI aterrizado 🛸", 1000, lvl=7, kind="ufo")
 add("y-rocket", "yard", "Cohete 🚀", 1500, lvl=9, stars=50, kind="rocket")
@@ -120,11 +122,11 @@ add("y-fruteria", "yard", "Puesto de mercado", 250, unit=9, kind="puesto")
 # Adventskalender (erst nach 24 Türchen kaufbar)
 add("y-pinata", "yard", "Piñata de estrella gigante", 100, kind="pinata", adv=24)
 
-HSLOTS = ["ground", "wall", "wcolor", "roof", "rcolor", "window", "door", "roofx", "roofx2", "fence", "yard1", "yard2", "yard3", "yard4"]
+HSLOTS = ["ground", "wall", "wcolor", "roof", "rcolor", "window", "door", "roofx", "roofx2", "fence", "yard1", "yard2", "yard3", "yard4", "yard5", "yard6"]
 HDEFAULT = {"ground": "g-grass", "wall": "w-plaster", "wcolor": "wc-cream", "roof": "r-gable", "rcolor": "rc-red", "window": "win-classic",
-            "door": "d-wood", "roofx": "rx-none", "roofx2": "rx-none", "fence": "f-none", "yard1": "y-none", "yard2": "y-none", "yard3": "y-none", "yard4": "y-none"}
+            "door": "d-wood", "roofx": "rx-none", "roofx2": "rx-none", "fence": "f-none", "yard1": "y-none", "yard2": "y-none", "yard3": "y-none", "yard4": "y-none", "yard5": "y-none", "yard6": "y-none"}
 STAGES = [0, 5, 12, 20, 30, 45, 65]          # Sterne für Zelt, Hütte, Häuschen, Haus, großes Haus, Villa, Anwesen
-YARD_STAGE = {"yard1": 1, "yard2": 2, "yard3": 4, "yard4": 5}
+YARD_STAGE = {"yard1": 1, "yard2": 2, "yard3": 4, "yard4": 5, "yard5": 3, "yard6": 6}
 
 if __name__ == "__main__":
     ids = [h["id"] for h in H]; assert len(ids) == len(set(ids))

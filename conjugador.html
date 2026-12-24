@@ -57,7 +57,7 @@
   <div class="sub">¡Conjuga lo más rápido que puedas! <span class="de">– Konjugiere so schnell du kannst!</span></div>
   <div id="app" class="panel"></div>
 </div>
-<script src="game.js?v=17"></script>
+<script src="game.js?v=18"></script>
 <script>
 const P = ["yo", "tú", "él / ella", "nosotros", "vosotros", "ellos / ellas"];
 const reg = (v, de) => { const r = v.slice(0, -2), e = v.slice(-2), E = e === "ar" ? ["o", "as", "a", "amos", "áis", "an"] : e === "er" ? ["o", "es", "e", "emos", "éis", "en"] : ["o", "es", "e", "imos", "ís", "en"]; return E.map(x => r + x).concat([de]); };

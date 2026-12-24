@@ -72,12 +72,13 @@
 <body>
 <div class="wrap" id="app"></div>
 <div class="ov" id="ov"><div class="box" id="ovbox"></div></div>
-<script src="game.js?v=17"></script>
-<script src="house.js?v=17"></script>
+<script src="game.js?v=18"></script>
+<script src="house.js?v=18"></script>
 <script>
 const $ = id => document.getElementById(id);
 const H = window.HOUSE;
-const ICON = { tree:"🌳", pine:"🌲", apple:"🍎", flowers:"🌷", veg:"🥕", bench:"🪑", bbq:"🍖", doghouse:"🐕", gnomes:"🧙", trampoline:"🤸", swing:"🎠", pond:"🦆", car:"🚗", pool:"🏊", boat:"⛵", corvey:"🏰", fountain:"⛲", xmas:"🎄", snowman:"⛄", pumpkins:"🎃", eggs:"🥚", dino:"🦖", ufo:"🛸", rocket:"🚀", taxi:"🚕", liberty:"🗽", schoolbus:"🚌", amish:"🐴", ggbridge:"🌉", walkstar:"⭐", robot:"🤖", nascar:"🏎️",
+const ICON = { scarecrow:"👒", garden:"🌻", niagara:"🌊", oso:"🐻", sombrilla:"⛱️", bici:"🚲", helados:"🍦", metro:"🚇", churros:"🥨", arbolnav:"🎄", porteria:"🥅", skate:"🛹", pupitre:"📚", pinata:"🎉", paella:"🥘", piramide:"🛕", cactus:"🌵", perchero:"👗", piragua:"🛶", escenario:"🎤", horreo:"🏚️", faro:"🗼", puesto:"🍎",
+  tree:"🌳", pine:"🌲", apple:"🍎", flowers:"🌷", veg:"🥕", bench:"🪑", bbq:"🍖", doghouse:"🐕", gnomes:"🧙", trampoline:"🤸", swing:"🎠", pond:"🦆", car:"🚗", pool:"🏊", boat:"⛵", corvey:"🏰", fountain:"⛲", xmas:"🎄", snowman:"⛄", pumpkins:"🎃", eggs:"🥚", dino:"🦖", ufo:"🛸", rocket:"🚀", taxi:"🚕", liberty:"🗽", schoolbus:"🚌", amish:"🐴", ggbridge:"🌉", walkstar:"⭐", robot:"🤖", nascar:"🏎️",
   plaster:"🏠", wood:"🪵", brick:"🧱", timber:"🏡", log:"🛖", stone:"🪨", glass:"🏙️", rainbow:"🌈", gold:"👑",
   gable:"🏠", hip:"🏘️", flat:"🏢", green:"🌱", thatch:"🌾", pagoda:"🏯",
   classic:"🪟", shutter:"🪟", round:"⭕", arch:"⛪", wide:"🖼️", stained:"🎨", heart:"💖",
@@ -125,12 +126,12 @@ function stageBox() {
 function build(msg, ok) {
   const s = st();
   const tabDef = H.TABS[TAB];
-  let html = `<div class="main"><div><div class="scene" id="scene"><div class="cloud" style="top:30px"></div><div class="cloud" style="top:90px;animation-delay:-18s;opacity:.7"></div>${H.svg(trying, stars(), { avatar: E8.myAvatar(), nr: s.nr, uid: "me" })}</div>${stageBox()}</div><div class="panel">`;
+  let html = `<div class="main"><div><div class="scene" id="scene"><div class="cloud" style="top:30px"></div><div class="cloud" style="top:90px;animation-delay:-18s;opacity:.7"></div>${H.svg(trying, stars(), { avatar: E8.myAvatar(), eq: s.equipped, nr: s.nr, uid: "me" })}</div>${stageBox()}</div><div class="panel">`;
   html += `<div class="tabs">${H.TABS.map((t, i) => `<button class="${i === TAB ? "on" : ""}" data-t="${i}">${t[0]}</button>`).join("")}</div>`;
   tabDef[1].forEach(slot => {
     html += `<h4>${H.SLOTNAME[slot].toUpperCase()}</h4>`;
     if (slot === "yard") {
-      html += `<div class="spots">${["yard1", "yard2", "yard3", "yard4"].map((k, i) => { const open = H.yardOpen(k, stage()); return `<button data-spot="${k}" class="${SPOT === k ? "on" : ""}" ${open ? "" : "disabled"}>${open ? "Sitio " + (i + 1) : "🔒 " + H.STAGE_NAMES[H.YARD_STAGE[k]]}</button>`; }).join("")}</div>`;
+      html += `<div class="spots">${["yard1", "yard2", "yard3", "yard4", "yard5", "yard6"].map((k, i) => { const open = H.yardOpen(k, stage()); return `<button data-spot="${k}" class="${SPOT === k ? "on" : ""}" ${open ? "" : "disabled"}>${open ? "Sitio " + (i + 1) : "🔒 " + H.STAGE_NAMES[H.YARD_STAGE[k]]}</button>`; }).join("")}</div>`;
       if (!H.yardOpen(SPOT, stage())) { html += `<p class="de">Consigue más estrellas para abrir más sitios en el jardín. – Sammle mehr Sterne für Gartenplätze.</p>`; return; }
     }
     const items = H.CATALOG.filter(i => i.slot === slot && E8.available(i) && (!i.months || E8.inSeason(i) || owns(i.id)));
@@ -159,7 +160,7 @@ function build(msg, ok) {
     build(lr ? lr + " – puedes probarlo, pero todavía no comprarlo. – Anprobieren geht, kaufen noch nicht." : "");
   });
   if ($("undo")) $("undo").onclick = () => { trying = H.clean(st().house); build(); };
-  if ($("save")) $("save").onclick = save;
+  if ($("save")) $("save").onclick = () => save();
   if ($("buy")) $("buy").onclick = () => buy(notMine[0]);
 }
 
@@ -201,7 +202,7 @@ async function hood() {
   const list = HOUSES.slice().sort((a, b) => (a.nr === me ? -1 : b.nr === me ? 1 : Number(a.nr) - Number(b.nr)));
   if (!list.length) { $("hood").textContent = "Todavía no hay casas. – Noch keine Häuser."; return; }
   const visit = x => { const sg = H.stageOf(x.st);
-    $("ovbox").innerHTML = `<div class="D" style="font-size:30px">CASA #${x.nr}</div><div style="color:#b9c3d6;margin-bottom:6px">${H.STAGE_NAMES[sg]} · ⭐ ${x.st}</div>${H.svg(x.h, x.st, { avatar: E8.avatarSVG(x.eq), nr: x.nr, uid: "big" })}<button class="btn primary" onclick="document.getElementById('ov').classList.remove('show')">✕ Cerrar</button>`;
+    $("ovbox").innerHTML = `<div class="D" style="font-size:30px">CASA #${x.nr}</div><div style="color:#b9c3d6;margin-bottom:6px">${H.STAGE_NAMES[sg]} · ⭐ ${x.st}</div>${H.svg(x.h, x.st, { avatar: E8.avatarSVG(x.eq), eq: x.eq, nr: x.nr, uid: "big" })}<button class="btn primary" onclick="document.getElementById('ov').classList.remove('show')">✕ Cerrar</button>`;
     $("ov").classList.add("show"); };
   if (HMODE === "town") {
     $("hood").innerHTML = `<div id="tw" style="overflow:auto;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,rgba(255,255,255,.12),transparent 70%)"><div id="twin" style="width:${ZOOM}%">${H.town2(list, (E8.getSession() && E8.getSession().state && "meta" in E8.getSession().state) ? E8.getSession().state.meta : null)}</div></div>`;

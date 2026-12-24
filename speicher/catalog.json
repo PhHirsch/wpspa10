@@ -145,6 +145,90 @@
 "kind": "braids"
 },
 {
+"id": "brow-normal",
+"slot": "brows",
+"name": "Normales",
+"price": 0,
+"kind": "normal"
+},
+{
+"id": "brow-thick",
+"slot": "brows",
+"name": "Gruesas",
+"price": 0,
+"kind": "thick"
+},
+{
+"id": "brow-thin",
+"slot": "brows",
+"name": "Finas",
+"price": 0,
+"kind": "thin"
+},
+{
+"id": "brow-raised",
+"slot": "brows",
+"name": "De sorpresa",
+"price": 30,
+"kind": "raised"
+},
+{
+"id": "brow-mono",
+"slot": "brows",
+"name": "Uniceja",
+"price": 80,
+"kind": "mono"
+},
+{
+"id": "hs-boxer",
+"slot": "hairstyle",
+"name": "Corte bóxer",
+"price": 0,
+"kind": "boxer"
+},
+{
+"id": "hs-sidepart",
+"slot": "hairstyle",
+"name": "Raya al lado",
+"price": 0,
+"kind": "sidepart"
+},
+{
+"id": "hs-curtains",
+"slot": "hairstyle",
+"name": "Raya en medio",
+"price": 0,
+"kind": "curtains"
+},
+{
+"id": "hs-spiky",
+"slot": "hairstyle",
+"name": "De punta",
+"price": 0,
+"kind": "spiky"
+},
+{
+"id": "hs-afro",
+"slot": "hairstyle",
+"name": "Afro",
+"price": 0,
+"kind": "afro"
+},
+{
+"id": "hs-quiff",
+"slot": "hairstyle",
+"name": "Tupé",
+"price": 60,
+"kind": "quiff"
+},
+{
+"id": "hs-mullet",
+"slot": "hairstyle",
+"name": "Mullet",
+"price": 80,
+"kind": "mullet"
+},
+{
 "id": "hs-scarf-blue",
 "slot": "hairstyle",
 "name": "Pañuelo azul",
@@ -1401,5 +1485,101 @@
 "collar": "#fff",
 "numc": "#fff",
 "shoulder": "#14161c"
+},
+{
+"id": "hat-peineta",
+"slot": "hat",
+"name": "Peineta con clavel 🌹",
+"price": 150,
+"kind": "peineta"
+},
+{
+"id": "top-flamenca",
+"slot": "top",
+"name": "Vestido flamenco 💃",
+"price": 300,
+"kind": "flamenca",
+"color": "#d81f3a"
+},
+{
+"id": "ex-abanico",
+"slot": "extra",
+"name": "Abanico",
+"price": 150,
+"kind": "abanico"
+},
+{
+"id": "bg-sagrada",
+"slot": "bg",
+"name": "Sagrada Familia ✨",
+"price": 300,
+"kind": "sagrada"
+},
+{
+"id": "hat-boina",
+"slot": "hat",
+"name": "Boina",
+"price": 120,
+"kind": "boina",
+"color": "#26262c"
+},
+{
+"id": "top-marinera",
+"slot": "top",
+"name": "Camiseta marinera",
+"price": 120,
+"kind": "marinera",
+"color": "#f6f6f2"
+},
+{
+"id": "ex-guitarra",
+"slot": "extra",
+"name": "Guitarra española 🎸",
+"price": 250,
+"kind": "guitarra"
+},
+{
+"id": "ex-loro",
+"slot": "extra",
+"name": "Loro que habla 🦜",
+"price": 400,
+"kind": "loro"
+},
+{
+"id": "hat-paella",
+"slot": "hat",
+"name": "Sombrero de paella 🥘",
+"price": 250,
+"kind": "paellahat"
+},
+{
+"id": "top-madrid",
+"slot": "top",
+"name": "Sudadera MADRID",
+"price": 180,
+"kind": "hoodie",
+"color": "#7a1f3a",
+"text": "MADRID"
+},
+{
+"id": "ex-patinete",
+"slot": "extra",
+"name": "Patinete eléctrico 🛴",
+"price": 300,
+"kind": "patinete"
+},
+{
+"id": "bg-barrio",
+"slot": "bg",
+"name": "Balcones de Chamberí",
+"price": 200,
+"kind": "barrio"
+},
+{
+"id": "bg-granvia",
+"slot": "bg",
+"name": "Gran Vía de noche ✨",
+"price": 300,
+"kind": "granvia"
 }
 ]

@@ -4,10 +4,10 @@
   const API_URL = "/*API_URL*/";
 
   const CATALOG = /*CATALOG*/;
-  const SLOTS = ["skin", "eyes", "lashes", "face", "hairstyle", "haircolor", "top", "hat", "glasses", "jewellery", "extra", "aura", "bg"];
-  const TABS = [["Cara", ["skin", "eyes", "lashes", "face"]], ["Pelo", ["hairstyle", "haircolor"]], ["Ropa", ["top"]], ["Sombreros", ["hat"]], ["Gafas", ["glasses"]], ["Joyas", ["jewellery"]], ["Extras", ["extra", "aura"]], ["Fondos", ["bg"]]];
-  const SLOTNAME = { skin: "Tono de piel", eyes: "Ojos", lashes: "Forma de los ojos", face: "Pintura y pegatinas", hairstyle: "Peinado", haircolor: "Color de pelo", top: "Ropa", hat: "Sombreros", glasses: "Gafas", jewellery: "Joyas", extra: "Mascotas y gadgets", aura: "Aura", bg: "Fondos" };
-  const DEFAULT = { skin: "skin2", eyes: "eye-brown", lashes: "lash-off", face: "face-none", hairstyle: "hs-short", haircolor: "hc-brown", top: "top-tshirt-white", hat: "hat-none", glasses: "gl-none", jewellery: "jw-none", extra: "ex-none", aura: "aura-none", bg: "bg-plain" };
+  const SLOTS = ["skin", "eyes", "lashes", "brows", "face", "hairstyle", "haircolor", "top", "hat", "glasses", "jewellery", "extra", "aura", "bg"];
+  const TABS = [["Cara", ["skin", "eyes", "lashes", "brows", "face"]], ["Pelo", ["hairstyle", "haircolor"]], ["Ropa", ["top"]], ["Sombreros", ["hat"]], ["Gafas", ["glasses"]], ["Joyas", ["jewellery"]], ["Extras", ["extra", "aura"]], ["Fondos", ["bg"]]];
+  const SLOTNAME = { skin: "Tono de piel", eyes: "Ojos", lashes: "Forma de los ojos", brows: "Cejas", face: "Pintura y pegatinas", hairstyle: "Peinado", haircolor: "Color de pelo", top: "Ropa", hat: "Sombreros", glasses: "Gafas", jewellery: "Joyas", extra: "Mascotas y gadgets", aura: "Aura", bg: "Fondos" };
+  const DEFAULT = { skin: "skin2", eyes: "eye-brown", lashes: "lash-off", brows: "brow-normal", face: "face-none", hairstyle: "hs-short", haircolor: "hc-brown", top: "top-tshirt-white", hat: "hat-none", glasses: "gl-none", jewellery: "jw-none", extra: "ex-none", aura: "aura-none", bg: "bg-plain" };
   const LEVEL_XP = [0, 50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500];
   const LEVEL_NAMES = ["", "Aprendiz", "Aprendiz", "Talento", "Talento", "Pro", "Pro", "Estrella", "Estrella", "Leyenda", "Leyenda", "Leyenda+"];
   const ACTIVE_UNITS = /*UNITS*/;
