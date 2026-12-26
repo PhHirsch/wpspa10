@@ -18,7 +18,7 @@ const LEVEL_XP = [0, 50, 120, 220, 350, 500, 700, 950, 1250, 1600, 2000, 2500];
 
 // Shop-Katalog wird automatisch von der Website geladen (keine Änderung hier nötig)
 const KATALOG_URL = "https://phhirsch.github.io/wpspa10/shop.json";
-let ITEMS = {}, SLOTS = [], DEFAULT = {}, HITEMS = {}, HSLOTS = [], HDEFAULT = {}, HSTAGES = [0], HYARD = {};
+let ITEMS = {}, SLOTS = [], DEFAULT = {}, HITEMS = {}, HSLOTS = [], HDEFAULT = {}, HSTAGES = [0], HYARD = {}, CITEMS = {}, CLOHN = {}, CPETS = [];
 function loadCat() {
   const cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
   let t = cache.get("cat");
@@ -37,12 +37,13 @@ function loadCat() {
   HITEMS = {}; const h = c.house || { items: {}, slots: [], default: {}, stages: [0], yardStage: {} };
   Object.keys(h.items).forEach(id => { const a = h.items[id]; HITEMS[id] = { slot: a[0], price: a[1], lvl: a[2] || 0, months: a[3] || null, stars: a[4] || 0, adv: a[5] || 0 }; });
   HSLOTS = h.slots; HDEFAULT = h.default; HSTAGES = h.stages; HYARD = h.yardStage;
+  const q = c.city || { items: {}, rewards: {}, pets: [] }; CITEMS = q.items; CLOHN = q.rewards; CPETS = q.pets || [];
 }
 /** Nach dem Einfügen einmal ausführen, um den Katalog-Zugriff zu testen. */
 function katalogTesten() { CacheService.getScriptCache().remove("cat"); loadCat(); Logger.log(Object.keys(ITEMS).length + " Shop-Teile geladen."); }
 
 // Spalten im Blatt "Spieler"
-const C = {NR:0, PIN:1, MUENZEN:2, GEKAUFT:3, AVATAR:4, FEHL:5, GESPERRT:6, LOGIN:7, EIGEN:8, HAUS:9, FEHLER:10, EXTRA:11, PARTIDAS:12};
+const C = {NR:0, PIN:1, MUENZEN:2, GEKAUFT:3, AVATAR:4, FEHL:5, GESPERRT:6, LOGIN:7, EIGEN:8, HAUS:9, FEHLER:10, EXTRA:11, PARTIDAS:12, CIUDAD:13};
 const MAX_PARTIDAS = 3;          // so viele angefangene Spiele werden pro Spieler gespeichert
 const TZ = "Europe/Berlin";
 
@@ -130,6 +131,13 @@ function handle(d) {
     case "cityset": return citySet(p, d);
     case "teacher": return teacherData(p);
     case "resetpin": return resetPin(p, d);
+    case "ciudadsave": return ciudadSave(p, d);
+    case "ciudadbuy": return ciudadBuy(p, d);
+    case "ciudadlohn": return ciudadLohn(p, d);
+    case "sticker": return sticker(p, d);
+    case "kmhit": return kmHit(p, d);
+    case "kmset": return kmSet(p, d);
+    case "hirsch": return hirschSet(p, d);
   }
   return { ok: false, error: "bad" };
 }
@@ -297,7 +305,7 @@ function state(p) {
   const dailyToday = res.some(r => r[2] === "daily" && r[0] instanceof Date && Utilities.formatDate(r[0], TZ, "yyyy-MM-dd") === today);
   const sk = streakOf(days, today);
   return {
-    acc: accOf(res), teacher: isTeacher(p), city: cityState(p.v[C.NR]),
+    acc: accOf(res), teacher: isTeacher(p), city: cityState(p.v[C.NR]), ciudad: ciudadOf(p.v), km: kmPub(p.v[C.NR]), hirsch: hirschMsg(),
     adv: Object.keys(adv).length, meta: meta, perfect: Object.keys(perfect), streak: sk.now, streakToday: !!days[today], streakBest: sk.best,
     fresh: !p.v[C.AVATAR], mustSetPin: String(p.v[C.EIGEN] || "").trim() !== "ja", nr: String(p.v[C.NR]), coins: Number(p.v[C.MUENZEN]) || 0,
     owned: owned(p.v), equipped: equippedOf(p.v), stars: stars, house: houseOf(p.v), review: reviewOf(p.v),
@@ -344,13 +352,7 @@ function result(p, d) {
   p.sh.getRange(p.row, C.MUENZEN + 1).setValue(coins);
   p.v[C.MUENZEN] = coins;
   const wrong = cleanList(d.wrong), fixed = cleanList(d.fixed);
-  if (wrong.length || fixed.length) {
-    let list = reviewOf(p.v).filter(w => fixed.indexOf(w) < 0 && wrong.indexOf(w) < 0).concat(wrong);
-    list = list.slice(-80);
-    p.sh.getRange(1, C.FEHLER + 1).setValue("Fehler-Kiste");
-    p.sh.getRange(p.row, C.FEHLER + 1).setValue(JSON.stringify(list));
-    p.v[C.FEHLER] = JSON.stringify(list);
-  }
+  setBox(p, wrong, fixed);
   let retoNew = false;
   const rt = retosOf(p, allResults().filter(r => String(r[1]) === String(p.v[C.NR])));
   if (!rt.claimed && rt.list.every(r => r.done)) {
@@ -428,7 +430,8 @@ function houses() {
   for (let i = 1; i < P.v.length; i++) {
     const v = P.v[i], nr = String(v[C.NR]); if (!nr || (!v[C.AVATAR] && !stars[nr])) continue;
     const st = Object.keys(stars[nr] || {}).reduce((a, k) => a + stars[nr][k], 0);
-    out.push({ nr: nr, h: houseOf(v), eq: equippedOf(v), st: st });
+    const q = ciudadOf(v);
+    out.push({ nr: nr, h: houseOf(v), eq: equippedOf(v), st: st, r: q.room || null, s: (q.s || []).map(x => x[0]), a: q.l && q.l["astas"] !== undefined ? 1 : 0 });
   }
   return out;
 }
@@ -531,7 +534,7 @@ function teacherData(p) {
     pl.push({ nr: nr, coins: Number(v[C.MUENZEN]) || 0, login: ts(v[C.LOGIN]), own: String(v[C.EIGEN]).trim() === "ja", pin: String(v[C.EIGEN]).trim() === "ja" ? "" : String(v[C.PIN]).padStart(4, "0"), eq: equippedOf(v), review: reviewOf(v) });
   }
   const st = sheetOf("Statistik"), city = cityCfg();
-  return { ok: true, players: pl,
+  return { ok: true, players: pl, km: kmCfg(), hirsch: hirschMsg(),
     res: allResults().map(r => [ts(r[0]), String(r[1]), r[2], Number(r[3]) || 0, Number(r[4]) || 0, Number(r[5]) || 0, Number(r[7]) || 0, Number(r[8]) || 0, Number(r[9]) || 0]),
     stat: st ? st.getDataRange().getValues().slice(1).map(r => [ts(r[0]), String(r[1]), r[2], String(r[3]), Number(r[4]) || 0, Number(r[5]) || 0, Number(r[6]) || 0, Number(r[7]) || 0, Number(r[8]) || 0, Number(r[9]) || 0, Number(r[10]) || 0, String(r[11] || "[]")]) : [],
     city: { name: city.name || "", phase: city.phase || "", list: cityRows().map(x => ({ i: x.i, nr: x.nr, t: x.t, s: x.s, n: cityRows().filter(y => String(y.vote) === String(x.i)).length })) } };
@@ -593,5 +596,123 @@ function citySet(p, d) {
     if (ph === "" && d.clear) c.name = "";
     c.phase = ph; setCity(c);
   }
+  return teacherData(p);
+}
+
+/* ===== 3D-Stadt (ciudad.html): Haustier, Einrichtung, Belohnungen, Sticker, Klassenmonster, Nachricht vom Hirsch =====
+   Preise und Belohnungen stehen in shop.json unter "city". */
+function ciudadOf(v) { try { const e = JSON.parse(v[C.CIUDAD] || "{}"); return e && typeof e === "object" ? e : {}; } catch (x) { return {}; } }
+function setCiudad(p, e) {
+  if (p.sh.getRange(1, C.CIUDAD + 1).getValue() === "") p.sh.getRange(1, C.CIUDAD + 1).setValue("3D-Stadt").setFontWeight("bold");
+  p.sh.getRange(p.row, C.CIUDAD + 1).setValue(JSON.stringify(e)); p.v[C.CIUDAD] = JSON.stringify(e);
+}
+function addCoins(p, n) { const c = Math.max(0, (Number(p.v[C.MUENZEN]) || 0) + n); p.sh.getRange(p.row, C.MUENZEN + 1).setValue(c); p.v[C.MUENZEN] = c; }
+function cityHat(e, n) { return n === "" || (CITEMS[n] !== undefined && (!CITEMS[n] || (e.o || []).indexOf(n) >= 0)); }
+function ciudadSave(p, d) {
+  const e = ciudadOf(p.v), x = d.c || {};
+  if (x.pet) { const a = String(x.pet.art || ""), n = String(x.pet.name || ""); if (CPETS.indexOf(a) < 0 || !/^[A-Za-zÀ-ÿ]{2,12}$/.test(n)) return { ok: false, error: "bad" }; e.pet = { art: a, name: n }; }
+  if (x.room) {
+    const q = x.room, S = v => String(v === undefined || v === null ? "" : v).slice(0, 30), L = (a, n) => { const o = []; for (let i = 0; i < n; i++) o.push(S((Array.isArray(a) ? a : [])[i])); return o; };
+    const r = { wand: S(q.wand), boden: S(q.boden), teppich: S(q.teppich), moebel: L(q.moebel, 6), bilder: L(q.bilder, 3) };
+    if (![r.wand, r.boden, r.teppich].concat(r.moebel, r.bilder).every(n => cityHat(e, n))) return { ok: false, error: "bad" };
+    e.room = r;
+  }
+  if (x.caso !== undefined) { const t = JSON.stringify(x.caso); if (t.length > 900) return { ok: false, error: "bad" }; e.caso = JSON.parse(t); }
+  if (x.leido !== undefined) e.leido = String(x.leido).slice(0, 20);
+  if (x.rol) e.rol = rolPruef(e.rol || {}, x.rol);
+  if (x.fix || x.wrong) setBox(p, cleanList(x.wrong), cleanList(x.fix));
+  setCiudad(p, e);
+  return { ok: true, state: state(p) };
+}
+/** Rollenspiel in der Stadt: e = Erfahrung je Skill, h = Ausrüstung, a = angelegt, t = offene Truhen, s = Siege, c = Churros,
+    w = Schritt im Einstieg, d = Brief gelesen, f = eigene Fehler, b = geklaute Münzen je Mancha. Erfahrung sinkt nie. */
+const ROL_SK = ["ver", "pal", "gra", "fra", "com", "val"], ROL_G = ["lanza", "sarten", "farol", "gancho", "espada", "olla", "capa", "bumeran", "gazpacho"], ROL_MAX = 800;
+function rolPruef(alt, q) {
+  const Z = (x, m) => Math.max(0, Math.min(m, Math.floor(Number(x) || 0))), o = { e: {}, h: [], a: {}, t: [], f: {}, b: {} }, ae = alt.e || {}, qe = q.e || {};
+  ROL_SK.forEach(k => { const v = Z(ae[k], 1e6); o.e[k] = Math.max(v, Math.min(v + ROL_MAX, Z(qe[k], 1e6))); });
+  o.h = ROL_G.filter(k => (alt.h || []).concat(Array.isArray(q.h) ? q.h : []).indexOf(k) >= 0);
+  ["hand", "schutz", "werk"].forEach(k => { const g = String((q.a || {})[k] || ""); if (o.h.indexOf(g) >= 0) o.a[k] = g; });
+  for (let i = 0; i < 30; i++) if ((alt.t || []).concat(Array.isArray(q.t) ? q.t : []).indexOf(i) >= 0) o.t.push(i);
+  o.s = Math.max(Z(alt.s, 1e5), Z(q.s, 1e5)); o.c = Z(q.c, 5); o.w = Math.max(Z(alt.w, 20), Z(q.w, 20)); o.d = alt.d || q.d ? 1 : 0;
+  Object.keys(q.f || {}).filter(k => /^[a-z]{3}\d{1,3}$/.test(k)).slice(0, 60).forEach(k => { o.f[k] = Z(q.f[k], 3); });
+  Object.keys(q.b || {}).filter(k => /^\d{1,2}$/.test(k)).slice(0, 12).forEach(k => { o.b[k] = Z(q.b[k], 10); });
+  return o;
+}
+function setBox(p, wrong, fixed) {
+  if (!wrong.length && !fixed.length) return;
+  const list = reviewOf(p.v).filter(w => fixed.indexOf(w) < 0 && wrong.indexOf(w) < 0).concat(wrong).slice(-80);
+  p.sh.getRange(1, C.FEHLER + 1).setValue("Fehler-Kiste");
+  p.sh.getRange(p.row, C.FEHLER + 1).setValue(JSON.stringify(list));
+  p.v[C.FEHLER] = JSON.stringify(list);
+}
+function ciudadBuy(p, d) {
+  const n = String(d.item || ""), pr = CITEMS[n], e = ciudadOf(p.v); e.o = e.o || [];
+  if (!pr) return { ok: false, error: "bad" };
+  if (e.o.indexOf(n) >= 0) return { ok: false, error: "owned" };
+  if ((Number(p.v[C.MUENZEN]) || 0) < pr) return { ok: false, error: "coins" };
+  addCoins(p, -pr); e.o.push(n); setCiudad(p, e);
+  return { ok: true, state: state(p) };
+}
+/** Belohnungen in der Stadt gibt es je Aufgabe genau einmal. e.l = { id: Münzen } */
+function ciudadLohn(p, d) {
+  const id = String(d.id || ""), mx = CLOHN[id], e = ciudadOf(p.v); e.l = e.l || {};
+  if (mx === undefined) return { ok: false, error: "bad" };
+  if (e.l[id] !== undefined) return { ok: true, earned: 0, state: state(p) };
+  if (id === "astas") for (let i = 0; i < 10; i++) if (e.l["asta-" + i] === undefined) return { ok: false, error: "bad" };
+  const n = d.n === undefined ? mx : Math.max(0, Math.min(mx, Math.floor(Number(d.n) || 0)));
+  e.l[id] = n; setCiudad(p, e); addCoins(p, n);
+  return { ok: true, earned: n, state: state(p) };
+}
+const STICKER = ["corazon", "estrella", "sol"];
+function sticker(p, d) {
+  const q = player(String(d.to || "").trim()), k = String(d.k || ""), me = String(p.v[C.NR]).trim();
+  if (!q || STICKER.indexOf(k) < 0 || String(q.v[C.NR]).trim() === me) return { ok: false, error: "bad" };
+  const e = ciudadOf(q.v), day = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"); e.s = e.s || [];
+  if (e.s.some(x => x[1] === me && x[2] === day)) return { ok: true, twice: true };
+  e.s = e.s.concat([[k, me, day]]).slice(-12); setCiudad(q, e);
+  return { ok: true };
+}
+/* Klassenmonster: ein gemeinsamer Stand für den Kurs. ziel = so viele richtige Antworten braucht der Kurs zusammen. */
+const KM_TAG = 20, KM_LOHN = 50;   // höchstens so viele Treffer pro Kopf und Tag; Münzen beim Sieg für alle mit mindestens 5 Treffern
+function kmCfg() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("km") || "{}"); } catch (x) { return {}; } }
+function kmSave(k) { PropertiesService.getScriptProperties().setProperty("km", JSON.stringify(k)); }
+function kmPub(nr) {
+  const k = kmCfg(), day = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"), h = (k.hits || {})[String(nr).trim()] || {};
+  return { an: k.an ? 1 : 0, id: k.id || 0, hp: k.hp || 0, z: k.ziel || 200, tasks: k.an ? k.tasks || [] : [], mine: h.n || 0, left: Math.max(0, KM_TAG - (h.d === day ? h.t : 0)), team: Object.keys(k.hits || {}).length, siege: k.siege || [] };
+}
+function kmHit(p, d) {
+  const k = kmCfg(), nr = String(p.v[C.NR]).trim(), day = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");
+  if (!k.an || Number(d.id) !== Number(k.id)) return { ok: true, dmg: 0, state: state(p) };
+  k.hits = k.hits || {}; const h = k.hits[nr] || { n: 0, t: 0, d: day }; if (h.d !== day) { h.d = day; h.t = 0; }
+  const n = Math.max(0, Math.min(5, KM_TAG - h.t, Math.floor(Number(d.n) || 0))); h.n += n; h.t += n; if (n) k.hits[nr] = h;
+  const dmg = NOSCORE.indexOf(nr) >= 0 ? 0 : n * 100 / Math.max(20, Number(k.ziel) || 200);
+  k.hp = Math.max(0, Math.round((k.hp - dmg) * 100) / 100);
+  let sieg = false;
+  if (k.hp <= 0) {
+    sieg = true; k.an = 0; k.siege = (k.siege || []).concat([{ d: day, n: Object.keys(k.hits).length, t: k.titel || "" }]).slice(-12);
+    Object.keys(k.hits).forEach(x => { if (k.hits[x].n < 5) return; const q = x === nr ? p : player(x); if (q) addCoins(q, KM_LOHN); });
+  }
+  kmSave(k);
+  return { ok: true, dmg: dmg, sieg: sieg, state: state(p) };
+}
+function kmSet(p, d) {
+  if (!isTeacher(p)) return { ok: false, error: "teacher" };
+  const k = kmCfg(), cl = (x, n) => String(x === undefined || x === null ? "" : x).replace(/[<>]/g, "").trim().slice(0, n);
+  if (Array.isArray(d.tasks)) {
+    const T = d.tasks.slice(0, 20).map(t => [cl(t[0], 110), cl(t[1], 110), (Array.isArray(t[2]) ? t[2] : []).slice(0, 4).map(a => cl(a, 40)).filter(Boolean), cl(t[3], 140)]).filter(t => t[0].indexOf("___") >= 0 && t[2].length > 1);
+    if (T.length < 5) return { ok: false, error: "kmtasks" };
+    k.tasks = T;
+  }
+  if (d.ziel !== undefined) k.ziel = Math.max(20, Math.min(2000, Math.floor(Number(d.ziel) || 200)));
+  if (d.titel !== undefined) k.titel = cl(d.titel, 40);
+  if (d.an === 1) { if (!k.tasks || k.tasks.length < 5) return { ok: false, error: "kmtasks" }; k.an = 1; k.hp = 100; k.hits = {}; k.id = Date.now(); }
+  if (d.an === 0) k.an = 0;
+  kmSave(k);
+  return teacherData(p);
+}
+function hirschMsg() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty("hirsch") || '{"t":"","id":0}'); } catch (x) { return { t: "", id: 0 }; } }
+function hirschSet(p, d) {
+  if (!isTeacher(p)) return { ok: false, error: "teacher" };
+  PropertiesService.getScriptProperties().setProperty("hirsch", JSON.stringify({ t: String(d.text || "").replace(/[<>]/g, "").trim().slice(0, 160), id: Date.now() }));
   return teacherData(p);
 }
