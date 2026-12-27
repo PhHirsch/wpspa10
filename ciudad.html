@@ -145,7 +145,7 @@ button:focus-visible{outline:3px solid var(--sonne);outline-offset:2px}
 <script src="game.js?v=18"></script>
 <script src="skills.js?v=2"></script>
 <script src="vocab-u1.js?v=1"></script><script src="vocab-u2.js?v=1"></script><script src="vocab-u3.js?v=1"></script><script src="vocab-u9.js?v=1"></script>
-<script src="arcade-data.js?v=1"></script><script src="ciudad-misiones.js?v=4"></script>
+<script src="arcade-data.js?v=1"></script><script src="ciudad-misiones.js?v=5"></script>
 <script>
 /* Erst die Daten holen, dann die Stadt bauen. Ohne Anmeldung geht es zur Startseite. Klappt etwas nicht, steht das auf dem Bildschirm. */
 function ladeFehler(t) { const L = document.getElementById("load"); if (!L || L.querySelector("button")) return; L.innerHTML = '<span style="display:block;margin:0 auto 14px;max-width:620px;padding:0 16px;font-size:22px"></span><button onclick="location.reload()">Noch einmal versuchen</button> <button onclick="location.href=\'./\'">Zur Startseite</button>'; L.firstChild.textContent = t; }
@@ -168,7 +168,7 @@ function ladeFehler(t) { const L = document.getElementById("load"); if (!L || L.
   MISSIONEN.liste.filter(m => m.pre).forEach(m => { const B = Object.values(VOCAB).flatMap(u => u.sections).filter(x => x.id.indexOf(m.pre) === 0), nx = B.find(x => !sterne[x.id]) || B[0]; if (nx) m.f = "boss.html?id=" + nx.id; m.stand = B.every(x => sterne[x.id]) ? Math.min(...B.map(x => sterne[x.id])) : 0; });
   })();
   if (s.state.teacher) document.getElementById("kmtest").hidden = false;
-  await malen(); await lade("ciudad.js?v=4"); setTimeout(() => ladeFehler("Die Stadt lässt sich auf diesem Gerät nicht aufbauen. Vielleicht ist der Browser zu alt."), 60000);
+  await malen(); await lade("ciudad.js?v=5"); setTimeout(() => ladeFehler("Die Stadt lässt sich auf diesem Gerät nicht aufbauen. Vielleicht ist der Browser zu alt."), 60000);
  } catch (e) { ladeFehler("Die Stadt konnte nicht geladen werden. (" + String((e && e.message) || "Netzwerk").slice(0, 120) + ")"); } })();
 </script>
 </body></html>
