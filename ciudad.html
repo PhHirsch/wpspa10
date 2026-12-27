@@ -18,7 +18,7 @@ button:focus-visible{outline:3px solid var(--sonne);outline-offset:2px}
 #sign{background:var(--blau);color:#fff;padding:9px 16px 10px;border-radius:10px;box-shadow:inset 0 0 0 3px #fff,0 0 0 3px var(--blau);margin:3px}
 #sign{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}#sign img{grid-row:1/3}#sign h1{font:400 25px/1 "Lilita One",Nunito,sans-serif;margin:0}
 #rest{display:flex;gap:8px;flex-wrap:wrap}#rest>button[aria-pressed=true]{background:var(--ziegel);color:#fff}#opt .pri{background:var(--ziegel);color:#fff}#mehr{display:none}
-@media(max-width:1180px){#mehr{display:block}body:not(.mehr) #rest{display:none}}
+#mehr{display:block}body:not(.mehr) #rest{display:none}
 .over #pad,.over #tags,.over #low:not(:has(#talk:not([hidden]))){display:none!important}
 #sign p{margin:3px 0 0;font-size:14px}
 #opt{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -111,7 +111,7 @@ button:focus-visible{outline:3px solid var(--sonne);outline-offset:2px}
 #opt button{white-space:nowrap}.karte{border-radius:20px;padding:16px;color:#1c2240;border:5px solid #fff6e4;box-shadow:0 6px 0 rgba(43,26,46,.25)}.karte.t0{background:linear-gradient(150deg,#f0c49a,#c98248)}.karte.t1{background:linear-gradient(150deg,#f1f5fa,#aab6c6)}.karte.t2{background:linear-gradient(150deg,#ffe99a,#e0a92e)}.kk{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}.kk>div:first-child{display:grid;text-align:center;font-weight:800}.kges{font:400 60px/1 "Lilita One",Nunito,sans-serif}.kav svg{width:100%;max-height:190px;border-radius:14px;display:block}.knr{text-align:center;font:400 24px "Lilita One",Nunito,sans-serif;margin:8px 0;border-top:2px solid rgba(28,34,64,.3);padding-top:8px}.kw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 8px}.kw>div{text-align:center;font-size:12px;font-weight:800;min-width:0;overflow-wrap:anywhere}.kw b{display:block;font:400 26px/1.1 "Lilita One",Nunito,sans-serif}.kw span{display:block}.kw .aus{opacity:.5}
 .ruf{margin-top:8px;background:var(--creme);border-radius:12px;padding:8px 12px}.ruf small,.ruf b,.ruf span{display:block}.ruf small{color:#a32d1c;font-weight:800}.ruf span{font-size:14px}
 #rand{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,#0000 62%,rgba(60,25,20,.26))}
-@media(max-width:1180px){.mehr #links{display:none}}@media(max-width:760px){body:not(.over) #opt{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#opt>button{font-size:15px;padding:0 6px;grid-column:span 2}#mein,#karte{grid-column:span 2}#rest{grid-column:1/-1}#links{top:198px}#zt{font-size:18px;line-height:24px}#zettel{background-image:none;padding:10px 12px;max-height:34vh}#meld{top:auto;bottom:190px;font-size:16px}#hud>*{min-height:32px;padding:0 9px;font-size:13px}}
+.mehr #links{display:none}@media(max-width:760px){body:not(.over) #opt{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#opt>button{font-size:15px;padding:0 6px;grid-column:span 2}#mein,#karte{grid-column:span 2}#rest{grid-column:1/-1}#links{top:198px}#zt{font-size:18px;line-height:24px}#zettel{background-image:none;padding:10px 12px;max-height:34vh}#meld{top:auto;bottom:190px;font-size:16px}#hud>*{min-height:32px;padding:0 9px;font-size:13px}}
 @media(min-width:761px) and (min-height:501px){#top{flex-wrap:nowrap;align-items:flex-start}#sign,#menue{flex-shrink:0}#opt{min-width:0}}
 </style>
 <div id="rand"></div><div id="blende"></div><div id="platsch" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="#8a3fa8"><circle cx="22" cy="28" r="15"/><circle cx="70" cy="20" r="19"/><circle cx="48" cy="48" r="17"/><circle cx="86" cy="58" r="13"/><circle cx="12" cy="66" r="11"/><rect x="17" y="30" width="6" height="36" rx="3"/><rect x="62" y="24" width="8" height="46" rx="4"/><rect x="46" y="50" width="6" height="38" rx="3"/><rect x="84" y="58" width="5" height="30" rx="2.5"/></g></svg></div><div id="kleiste"><b id="kl-n"></b><div class="kbar"><i id="kl-i"></i></div><span id="kl-s" role="status"></span><button id="kl-x">Kampf verlassen</button></div><div id="links"><div id="hud"><button id="h-klasse" hidden></button><span id="h-geld"></span><button id="h-asta"></button><button id="h-herz" hidden></button><button id="h-kom" hidden aria-label="Kompass"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l6 17-6-4-6 4z" fill="#5a2fa0"/></svg><span></span></button><button id="h-caso" hidden></button><button id="h-metro">Metro</button><button id="h-mon"></button></div>
@@ -145,7 +145,7 @@ button:focus-visible{outline:3px solid var(--sonne);outline-offset:2px}
 <script src="game.js?v=18"></script>
 <script src="skills.js?v=2"></script>
 <script src="vocab-u1.js?v=1"></script><script src="vocab-u2.js?v=1"></script><script src="vocab-u3.js?v=1"></script><script src="vocab-u9.js?v=1"></script>
-<script src="arcade-data.js?v=1"></script><script src="ciudad-misiones.js?v=3"></script>
+<script src="arcade-data.js?v=1"></script><script src="ciudad-misiones.js?v=4"></script>
 <script>
 /* Erst die Daten holen, dann die Stadt bauen. Ohne Anmeldung geht es zur Startseite. Klappt etwas nicht, steht das auf dem Bildschirm. */
 function ladeFehler(t) { const L = document.getElementById("load"); if (!L || L.querySelector("button")) return; L.innerHTML = '<span style="display:block;margin:0 auto 14px;max-width:620px;padding:0 16px;font-size:22px"></span><button onclick="location.reload()">Noch einmal versuchen</button> <button onclick="location.href=\'./\'">Zur Startseite</button>'; L.firstChild.textContent = t; }
@@ -168,7 +168,7 @@ function ladeFehler(t) { const L = document.getElementById("load"); if (!L || L.
   MISSIONEN.liste.filter(m => m.pre).forEach(m => { const B = Object.values(VOCAB).flatMap(u => u.sections).filter(x => x.id.indexOf(m.pre) === 0), nx = B.find(x => !sterne[x.id]) || B[0]; if (nx) m.f = "boss.html?id=" + nx.id; m.stand = B.every(x => sterne[x.id]) ? Math.min(...B.map(x => sterne[x.id])) : 0; });
   })();
   if (s.state.teacher) document.getElementById("kmtest").hidden = false;
-  await malen(); await lade("ciudad.js?v=3"); setTimeout(() => ladeFehler("Die Stadt lässt sich auf diesem Gerät nicht aufbauen. Vielleicht ist der Browser zu alt."), 60000);
+  await malen(); await lade("ciudad.js?v=4"); setTimeout(() => ladeFehler("Die Stadt lässt sich auf diesem Gerät nicht aufbauen. Vielleicht ist der Browser zu alt."), 60000);
  } catch (e) { ladeFehler("Die Stadt konnte nicht geladen werden. (" + String((e && e.message) || "Netzwerk").slice(0, 120) + ")"); } })();
 </script>
 </body></html>
